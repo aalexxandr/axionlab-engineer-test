@@ -35,8 +35,8 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 5. CSV files
 
-- [ ] 5.1 Test first, then code: delimiter detection among `;`, `,` and tab, units with address `row <n>` and text `<column>: <value>`; verify "Semicolon CSV with European numbers" and one test per delimiter.
-- [ ] 5.2 Test first, then code: UTF-8 with BOM, Windows-1252 fallback and header-only files; verify "Windows-1252 file" and "Header only".
+- [x] 5.1 Test first, then code: delimiter detection among `;`, `,` and tab, units with address `row <n>` and text `<column>: <value>`; verify "Semicolon CSV with European numbers" and one test per delimiter.
+- [x] 5.2 Test first, then code: UTF-8 with BOM, Windows-1252 fallback and header-only files; verify "Windows-1252 file" and "Header only".
 
 ## 6. Model-call layer
 

@@ -15,6 +15,7 @@ from esgcheck.documents import (
     Kind,
     Unit,
 )
+from esgcheck.extract.csv_file import extract_csv
 from esgcheck.extract.pdf import extract_pdf
 from esgcheck.extract.xlsx import extract_xlsx
 from esgcheck.settings import Settings
@@ -23,6 +24,7 @@ _Extractor = Callable[[bytes, Settings], tuple[Unit, ...]]
 _EXTRACTORS: dict[str, tuple[Kind, _Extractor]] = {
     ".pdf": ("pdf", extract_pdf),
     ".xlsx": ("xlsx", extract_xlsx),
+    ".csv": ("csv", extract_csv),
 }
 
 

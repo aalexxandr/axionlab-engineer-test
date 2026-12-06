@@ -218,12 +218,30 @@ The system SHALL NOT take a number cell, a formula result or a date as a busines
 - **THEN** the unit has no business number
 
 ### Requirement: CSV rows
-The system SHALL read a CSV file with its delimiter detected among `;`, `,` and tab, decode it as UTF-8 (with or without BOM) or else as Windows-1252, and produce one unit per data row with address `row <n>` (the header line is row 1), source `csv_row` and text made of `<column>: <value>` parts joined by ` | `.
+The system SHALL produce one unit per non-blank data row of a CSV file, with address `row <n>`, source `csv_row` and text made of `<column>: <value>` parts joined by ` | `. The header is the first non-blank line; `<n>` is the number of the record in the file, counting the header and blank records, so a blank line never shifts the numbers. Empty values are left out, a column without a name is called `column <k>`, and white space inside a value is collapsed.
 
 #### Scenario: Semicolon CSV with European numbers
 - **GIVEN** a file with the lines `site;energy_kwh` and `North;1.234,5`
 - **WHEN** it is extracted
 - **THEN** there is one unit with address `row 2` and text `site: North | energy_kwh: 1.234,5`
+
+### Requirement: CSV reading
+The system SHALL detect the delimiter of a CSV file as the one among `;`, `,` and tab that occurs most often in the header line (the first non-blank line) outside quotes (a tie goes to `;`), SHALL let quoted fields hold the delimiter and line breaks, and SHALL decode the file as UTF-8 (with or without BOM), UTF-16 with a byte order mark, or else as Windows-1252 (Latin-1 for the few bytes it leaves undefined).
+
+#### Scenario: Each delimiter
+- **GIVEN** the same table written with `;`, with `,` and with a tab
+- **WHEN** each file is extracted
+- **THEN** the units are identical
+
+#### Scenario: Quoted field with a line break
+- **GIVEN** a record `1;"first line` followed by `second line"`
+- **WHEN** it is extracted
+- **THEN** there is one unit and its text contains `first line second line`
+
+#### Scenario: Blank line keeps numbering
+- **GIVEN** a file `a;b`, an empty line, then `1;2`
+- **WHEN** it is extracted
+- **THEN** the unit has address `row 3`
 
 #### Scenario: Windows-1252 file
 - **GIVEN** a CSV whose header contains `é` encoded in Windows-1252
