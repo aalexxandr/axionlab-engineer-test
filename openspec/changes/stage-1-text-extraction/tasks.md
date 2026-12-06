@@ -40,11 +40,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 6. Model-call layer
 
-- [ ] 6.1 Test first, then code: `ModelClient` over a fake transport sends the model ID from settings and the prompt from the versioned file; verify "Overridden model ID".
-- [ ] 6.2 Test first, then code: disk cache keyed by model ID, prompt version, prompt text and input bytes, atomic writes, damaged entry treated as a miss with a warning, failures and empty answers not cached; verify the four scenarios of "Answers are cached by content" and "Error then success".
-- [ ] 6.3 Test first, then code: retries on 429, 529, 5xx and connection errors with an injected sleep, no retry on 401/403 (`key rejected`), `model_max_retries` respected including `0`; verify "One overload then success" and "Rejected key".
-- [ ] 6.4 Test first, then code: no key means no request and an `Unavailable` result; call and cache counters; the key never in cache files or log; verify "No key", "Key not in the cache" and "Counts after a cached run".
-- [ ] 6.5 Implement the live transport over the `anthropic` SDK with its own retries switched off and errors mapped by HTTP status; verify with a unit test that fakes the SDK client (no network) that a 529 status becomes a retryable error and a 401 a rejected key.
+- [x] 6.1 Test first, then code: `ModelClient` over a fake transport sends the model ID from settings and the prompt from the versioned file; verify "Overridden model ID".
+- [x] 6.2 Test first, then code: disk cache keyed by model ID, prompt version, prompt text and input bytes, atomic writes, damaged entry treated as a miss with a warning, failures and empty answers not cached; verify the four scenarios of "Answers are cached by content" and "Error then success".
+- [x] 6.3 Test first, then code: retries on 429, 529, 5xx and connection errors with an injected sleep, no retry on 401/403 (`key rejected`), `model_max_retries` respected including `0`; verify "One overload then success" and "Rejected key".
+- [x] 6.4 Test first, then code: no key means no request and an `Unavailable` result; call and cache counters; the key never in cache files or log; verify "No key", "Key not in the cache" and "Counts after a cached run".
+- [x] 6.5 Implement the live transport over the `anthropic` SDK with its own retries switched off and errors mapped by HTTP status; verify with a unit test that fakes the SDK client (no network) that a 529 status becomes a retryable error and a 401 a rejected key.
 
 ## 7. Scanned pages
 

@@ -9,10 +9,10 @@ The system SHALL provide these settings with these defaults: scan render resolut
 - **GIVEN** an environment with no `ESGCHECK_*` variables
 - **WHEN** the settings are loaded
 - **THEN** the scan render resolution is `200` and the minimum text-layer characters is `20`
-- **AND** the OCR prompt version is `ocr_page_v1` and the model retries are `3`
+- **AND** the OCR prompt version is `ocr_page_v1` the model retries are `3`, the longest model answer is `8192` tokens and the model timeout is `120` seconds
 
 ### Requirement: Extraction settings are validated
-The system SHALL accept `ESGCHECK_SCAN_DPI` only as a whole number from 72 to 600, `ESGCHECK_SCAN_MIN_CHARS` and `ESGCHECK_MODEL_MAX_RETRIES` only as whole numbers from 0, and `ESGCHECK_OCR_PROMPT_VERSION` only as the name of an existing prompt file.
+The system SHALL accept `ESGCHECK_SCAN_DPI` only as a whole number from 72 to 600, `ESGCHECK_SCAN_MIN_CHARS` and `ESGCHECK_MODEL_MAX_RETRIES` only as whole numbers from 0, `ESGCHECK_MODEL_MAX_TOKENS` only as a whole number from 256 to 64000, `ESGCHECK_MODEL_TIMEOUT_SECONDS` only as a whole number from 5 to 3600, and `ESGCHECK_OCR_PROMPT_VERSION` only as the name of an existing prompt file.
 
 #### Scenario: Resolution out of range
 - **GIVEN** `ESGCHECK_SCAN_DPI=5000`
@@ -24,6 +24,12 @@ The system SHALL accept `ESGCHECK_SCAN_DPI` only as a whole number from 72 to 60
 - **GIVEN** `ESGCHECK_MODEL_MAX_RETRIES=0`
 - **WHEN** the settings are loaded
 - **THEN** the model retries are `0`
+
+#### Scenario: Model limit out of range
+- **GIVEN** `ESGCHECK_MODEL_MAX_TOKENS=100`
+- **WHEN** the user runs the program
+- **THEN** the exit code is 1
+- **AND** the error output names `ESGCHECK_MODEL_MAX_TOKENS`
 
 #### Scenario: Negative value
 - **GIVEN** `ESGCHECK_SCAN_MIN_CHARS=-1`

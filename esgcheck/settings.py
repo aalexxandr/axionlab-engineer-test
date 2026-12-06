@@ -48,6 +48,8 @@ class Settings:
     scan_min_chars: int = 20
     ocr_prompt_version: str = "ocr_page_v1"
     model_max_retries: int = 3
+    model_max_tokens: int = 8192
+    model_timeout_seconds: int = 120
     anthropic_api_key: Secret | None = None
     typesafe_api_key: Secret | None = None
     warnings: tuple[str, ...] = ()
@@ -189,6 +191,16 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         scan_min_chars=_count(env, "scan_min_chars", defaults.scan_min_chars, minimum=0),
         ocr_prompt_version=_prompt_version(env, defaults.ocr_prompt_version),
         model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
+        model_max_tokens=_count(
+            env, "model_max_tokens", defaults.model_max_tokens, minimum=256, maximum=64000
+        ),
+        model_timeout_seconds=_count(
+            env,
+            "model_timeout_seconds",
+            defaults.model_timeout_seconds,
+            minimum=5,
+            maximum=3600,
+        ),
         anthropic_api_key=_secret(env, _ANTHROPIC_KEY),
         typesafe_api_key=_secret(env, _TYPESAFE_KEY),
         warnings=_dotenv_warnings(dotenv_text),

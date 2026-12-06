@@ -18,6 +18,7 @@ from esgcheck.documents import (
 from esgcheck.extract.csv_file import extract_csv
 from esgcheck.extract.pdf import extract_pdf
 from esgcheck.extract.xlsx import extract_xlsx
+from esgcheck.model.client import ModelClient
 from esgcheck.settings import Settings
 
 _Extractor = Callable[[bytes, Settings], tuple[Unit, ...]]
@@ -43,7 +44,12 @@ def _extract_file(
     return Document(relative, hashlib.sha256(data).hexdigest(), kind, extractor(data, settings))
 
 
-def extract_dataroom(root: Path, settings: Settings, logger: logging.Logger) -> Extraction:
+def extract_dataroom(
+    root: Path,
+    settings: Settings,
+    logger: logging.Logger,
+    model: ModelClient | None = None,
+) -> Extraction:
     documents: list[Document] = []
     unsupported: list[str] = []
     errors: list[FileError] = []
@@ -67,7 +73,13 @@ def extract_dataroom(root: Path, settings: Settings, logger: logging.Logger) -> 
             errors.append(FileError(relative, "cannot read file"))
         except Exception as error:  # one broken file must never stop the run
             errors.append(FileError(relative, f"unexpected error ({type(error).__name__})"))
-    report = ExtractionReport(tuple(documents), tuple(unsupported), tuple(errors))
+    report = ExtractionReport(
+        tuple(documents),
+        tuple(unsupported),
+        tuple(errors),
+        model.calls if model else 0,
+        model.cached if model else 0,
+    )
     _log(report, logger)
     return Extraction(tuple(documents), report)
 

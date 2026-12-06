@@ -45,6 +45,8 @@ class ExtractionReport:
     documents: tuple[Document, ...] = ()
     unsupported: tuple[str, ...] = ()
     errors: tuple[FileError, ...] = ()
+    model_calls: int = 0
+    model_cached: int = 0
 
     def _count(self, kind: Kind) -> int:
         return sum(document.kind == kind for document in self.documents)
@@ -74,7 +76,7 @@ class ExtractionReport:
             f"xlsx {self._count('xlsx')} csv {self._count('csv')} | pages {self.pages} | "
             f"scanned {self.scanned} (recognised {self.scanned - self.not_recognised}, "
             f"not recognised {self.not_recognised}) | unsupported {len(self.unsupported)} | "
-            f"errors {len(self.errors)}"
+            f"errors {len(self.errors)} | calls {self.model_calls} | cached {self.model_cached}"
         )
 
 

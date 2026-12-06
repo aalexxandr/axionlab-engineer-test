@@ -14,6 +14,19 @@ The system SHALL send every Sonnet request with the model ID from the settings a
 - **WHEN** a scanned page is transcribed
 - **THEN** the request is sent with the model `claude-test-model`
 
+### Requirement: Limits come from settings
+The system SHALL send every request with the answer limit `model_max_tokens` and SHALL wait for an answer at most `model_timeout_seconds`; an answer cut off by the limit SHALL be an error, never text.
+
+#### Scenario: Answer limit from settings
+- **GIVEN** `ESGCHECK_MODEL_MAX_TOKENS=1234`
+- **WHEN** a scanned page is transcribed
+- **THEN** the request is sent with the limit `1234`
+
+#### Scenario: Answer cut off
+- **GIVEN** a model whose answer stops because of the token limit
+- **WHEN** a page is transcribed
+- **THEN** the page is not recognised, the answer is not cached and the cause says that the answer was cut off
+
 ### Requirement: Answers are cached by content
 The system SHALL store each successful answer in the cache folder under a key computed from the model ID, the prompt version and the bytes of the input, and SHALL reuse it on the next request with the same key without calling the model. File names and modification times SHALL NOT be part of the key.
 
@@ -31,6 +44,11 @@ The system SHALL store each successful answer in the cache folder under a key co
 - **GIVEN** a scanned page transcribed with model ID `m1`
 - **WHEN** it is extracted again with model ID `m2`
 - **THEN** one model call is made
+
+#### Scenario: Deeply nested cache entry
+- **GIVEN** a cache entry whose file holds 100 000 opening brackets
+- **WHEN** the page is extracted again
+- **THEN** the entry is treated as damaged (a `warning:` line), the model is called and the run goes on
 
 #### Scenario: Damaged cache entry
 - **GIVEN** a cache entry for a page whose file holds the text `{broken`
@@ -53,6 +71,16 @@ The system SHALL retry a request that fails with a rate limit (429), an overload
 - **GIVEN** a model that answers 529 once and then normally
 - **WHEN** a page is transcribed
 - **THEN** the answer is used and two requests were sent
+
+#### Scenario: Empty answer
+- **GIVEN** a model that answers with only white space
+- **WHEN** a page is transcribed
+- **THEN** the page is not recognised and nothing is cached
+
+#### Scenario: Rejected key stops later requests
+- **GIVEN** a model that answers 401 to the first request
+- **WHEN** a second page is transcribed in the same run
+- **THEN** no second request is sent and the cause again says that the key was rejected
 
 #### Scenario: Rejected key
 - **GIVEN** a model that answers 401
