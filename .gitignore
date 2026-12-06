@@ -3,6 +3,7 @@ input_data
 # task files and local-only notes
 info.md
 plan.md
+KNOWN_LIMITATIONS.md
 dataroom/
 objectives.md
 
