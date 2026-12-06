@@ -1,0 +1,166 @@
+"""Settings: defaults for models, thresholds and caps, with ESGCHECK_* overrides."""
+
+import io
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+_PREFIX = "ESGCHECK_"
+_ANTHROPIC_KEY = "ANTHROPIC_API_KEY"
+_TYPESAFE_KEY = "TYPESAFE_API_KEY"
+_JEV_VERSION = re.compile(r"jev-\d+\.\d+\.\d+", re.ASCII)
+_JEV_ALIAS = re.compile(r"jev-[a-z]+", re.ASCII)
+
+
+class SettingsError(ValueError):
+    """A setting has a value that cannot be used."""
+
+
+@dataclass(frozen=True, repr=False)
+class Secret:
+    """An API key. Its text form never shows the value."""
+
+    value: str
+
+    def __repr__(self) -> str:
+        return "Secret(***)"
+
+    __str__ = __repr__
+
+
+@dataclass(frozen=True)
+class Settings:
+    model_id: str = "claude-sonnet-5-5"
+    jev_version: str = "jev-1.14.0"
+    jev_upper_threshold: float = 0.7
+    jev_lower_threshold: float = 0.3
+    candidate_cap: int = 15
+    absence_confidence_cap: float = 0.75
+    no_jev_confidence_cap: float = 0.6
+    cache_dir: Path = Path(".cache")
+    max_parallel_requests: int = 4
+    anthropic_api_key: Secret | None = None
+    typesafe_api_key: Secret | None = None
+    warnings: tuple[str, ...] = ()
+
+
+def _override(env: Mapping[str, str], field: str) -> tuple[str, str] | None:
+    """Return (variable name, value) when the override is set and not empty."""
+    variable = _PREFIX + field.upper()
+    value = env.get(variable)
+    if not value:
+        return None
+    return variable, value
+
+
+def _text(env: Mapping[str, str], field: str, default: str) -> str:
+    found = _override(env, field)
+    return default if found is None else found[1]
+
+
+def _jev_version(env: Mapping[str, str], default: str) -> str:
+    found = _override(env, "jev_version")
+    if found is None:
+        return default
+    variable, raw = found
+    if not _JEV_VERSION.fullmatch(raw):
+        message = f"{variable} must be a pinned version such as jev-1.14.0, got {raw!r}"
+        if _JEV_ALIAS.fullmatch(raw):
+            message += " (moving aliases like jev-latest are not allowed)"
+        raise SettingsError(message)
+    return raw
+
+
+def _count(env: Mapping[str, str], field: str, default: int) -> int:
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SettingsError(f"{variable} must be a whole number, got {raw!r}") from None
+    if value < 1:
+        raise SettingsError(f"{variable} must be at least 1, got {value}")
+    return value
+
+
+def _probability(env: Mapping[str, str], field: str, default: float) -> float:
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    try:
+        value = float(raw)
+    except ValueError:
+        raise SettingsError(f"{variable} must be a number, got {raw!r}") from None
+    if not 0.0 <= value <= 1.0:
+        raise SettingsError(f"{variable} must be between 0 and 1, got {value}")
+    return value
+
+
+def _read_dotenv(cwd: Path) -> str:
+    """The text of `.env` in `cwd`, or an empty text when there is no such file."""
+    path = cwd / ".env"
+    if not path.is_file():
+        return ""
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise SettingsError(f"{path} is not valid UTF-8 text") from None
+
+
+def _merged_environment(env: Mapping[str, str], dotenv_text: str) -> dict[str, str]:
+    """The `.env` text under the given environment; empty values count as missing."""
+    from_file = dotenv_values(stream=io.StringIO(dotenv_text), interpolate=False)
+    merged = {name: value for name, value in from_file.items() if value}
+    merged.update({name: value for name, value in env.items() if value})
+    return merged
+
+
+def _dotenv_warnings(dotenv_text: str) -> tuple[str, ...]:
+    """Name the lines of `.env` that have no `=`. Only line numbers are reported, never content."""
+    warnings = []
+    for number, line in enumerate(dotenv_text.splitlines(), start=1):
+        text = line.strip()
+        if text and not text.startswith("#") and "=" not in text:
+            warnings.append(f".env line {number} was ignored: it has no variable name and '='")
+    return tuple(warnings)
+
+
+def _secret(env: Mapping[str, str], name: str) -> Secret | None:
+    value = env.get(name)
+    return Secret(value) if value else None
+
+
+def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
+    dotenv_text = _read_dotenv(cwd)
+    env = _merged_environment(process_env, dotenv_text)
+    defaults = Settings()
+    upper = _probability(env, "jev_upper_threshold", defaults.jev_upper_threshold)
+    lower = _probability(env, "jev_lower_threshold", defaults.jev_lower_threshold)
+    if lower >= upper:
+        raise SettingsError(
+            f"the lower threshold must be below the upper threshold (lower {lower}, upper {upper})"
+        )
+    return Settings(
+        model_id=_text(env, "model_id", defaults.model_id),
+        jev_version=_jev_version(env, defaults.jev_version),
+        jev_upper_threshold=upper,
+        jev_lower_threshold=lower,
+        candidate_cap=_count(env, "candidate_cap", defaults.candidate_cap),
+        absence_confidence_cap=_probability(
+            env, "absence_confidence_cap", defaults.absence_confidence_cap
+        ),
+        no_jev_confidence_cap=_probability(
+            env, "no_jev_confidence_cap", defaults.no_jev_confidence_cap
+        ),
+        cache_dir=Path(_text(env, "cache_dir", str(defaults.cache_dir))),
+        max_parallel_requests=_count(env, "max_parallel_requests", defaults.max_parallel_requests),
+        anthropic_api_key=_secret(env, _ANTHROPIC_KEY),
+        typesafe_api_key=_secret(env, _TYPESAFE_KEY),
+        warnings=_dotenv_warnings(dotenv_text),
+    )

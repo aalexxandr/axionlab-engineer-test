@@ -1,0 +1,224 @@
+import traceback
+from pathlib import Path
+
+import pytest
+
+from esgcheck.settings import Secret, SettingsError, load_settings
+
+
+def test_defaults_without_any_override(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.model_id == "claude-sonnet-5-5"
+    assert settings.jev_version == "jev-1.14.0"
+    assert settings.jev_upper_threshold == 0.7
+    assert settings.jev_lower_threshold == 0.3
+    assert settings.candidate_cap == 15
+    assert settings.absence_confidence_cap == 0.75
+    assert settings.no_jev_confidence_cap == 0.6
+    assert settings.cache_dir == Path(".cache")
+    assert settings.max_parallel_requests == 4
+
+
+def test_valid_integer_override(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_CANDIDATE_CAP": "20"}, tmp_path)
+
+    assert settings.candidate_cap == 20
+
+
+def test_other_overrides_are_read(tmp_path: Path) -> None:
+    env = {
+        "ESGCHECK_MODEL_ID": "claude-test-model",
+        "ESGCHECK_ABSENCE_CONFIDENCE_CAP": "0.5",
+        "ESGCHECK_CACHE_DIR": "somewhere/cache",
+        "ESGCHECK_MAX_PARALLEL_REQUESTS": "2",
+    }
+
+    settings = load_settings(env, tmp_path)
+
+    assert settings.model_id == "claude-test-model"
+    assert settings.absence_confidence_cap == 0.5
+    assert settings.cache_dir == Path("somewhere/cache")
+    assert settings.max_parallel_requests == 2
+
+
+def test_empty_override_keeps_the_default(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_CANDIDATE_CAP": ""}, tmp_path)
+
+    assert settings.candidate_cap == 15
+
+
+def test_integer_override_with_wrong_type_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_CANDIDATE_CAP"):
+        load_settings({"ESGCHECK_CANDIDATE_CAP": "many"}, tmp_path)
+
+
+def test_float_override_with_wrong_type_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_JEV_UPPER_THRESHOLD"):
+        load_settings({"ESGCHECK_JEV_UPPER_THRESHOLD": "high"}, tmp_path)
+
+
+def test_lower_threshold_must_be_below_upper(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="lower threshold must be below the upper threshold"):
+        load_settings({"ESGCHECK_JEV_LOWER_THRESHOLD": "0.8"}, tmp_path)
+
+
+def test_probability_above_one_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_JEV_UPPER_THRESHOLD"):
+        load_settings({"ESGCHECK_JEV_UPPER_THRESHOLD": "1.5"}, tmp_path)
+
+
+def test_negative_confidence_cap_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_NO_JEV_CONFIDENCE_CAP"):
+        load_settings({"ESGCHECK_NO_JEV_CONFIDENCE_CAP": "-0.1"}, tmp_path)
+
+
+@pytest.mark.parametrize("name", ["ESGCHECK_CANDIDATE_CAP", "ESGCHECK_MAX_PARALLEL_REQUESTS"])
+def test_counts_below_one_are_rejected(tmp_path: Path, name: str) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: "0"}, tmp_path)
+
+
+def test_another_pinned_jev_version_is_accepted(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_JEV_VERSION": "jev-1.13.0"}, tmp_path)
+
+    assert settings.jev_version == "jev-1.13.0"
+
+
+@pytest.mark.parametrize("alias", ["jev-latest", "jev-preview"])
+def test_moving_jev_alias_is_rejected(tmp_path: Path, alias: str) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_JEV_VERSION") as caught:
+        load_settings({"ESGCHECK_JEV_VERSION": alias}, tmp_path)
+
+    assert "pinned version such as jev-1.14.0" in str(caught.value)
+
+
+@pytest.mark.parametrize("value", ["jev-1.14", "jev", "1.14.0", "jev-1.14.0-beta", "jev-a.b.c"])
+def test_malformed_jev_version_is_rejected(tmp_path: Path, value: str) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_JEV_VERSION"):
+        load_settings({"ESGCHECK_JEV_VERSION": value}, tmp_path)
+
+
+def test_key_is_read_from_the_mapping(tmp_path: Path) -> None:
+    settings = load_settings({"TYPESAFE_API_KEY": "test-key-2"}, tmp_path)
+
+    assert settings.typesafe_api_key is not None
+    assert settings.typesafe_api_key.value == "test-key-2"
+    assert settings.anthropic_api_key is None
+
+
+def test_key_only_in_dotenv_file(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=test-key-1\n")
+
+    settings = load_settings({}, tmp_path)
+
+    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key.value == "test-key-1"
+
+
+def test_environment_wins_over_dotenv_file(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("ANTHROPIC_API_KEY=from-file\n")
+
+    settings = load_settings({"ANTHROPIC_API_KEY": "from-env"}, tmp_path)
+
+    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key.value == "from-env"
+
+
+def test_empty_value_counts_as_missing(tmp_path: Path) -> None:
+    settings = load_settings({"TYPESAFE_API_KEY": ""}, tmp_path)
+
+    assert settings.typesafe_api_key is None
+
+
+def test_empty_environment_value_falls_back_to_dotenv_file(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("TYPESAFE_API_KEY=from-file\n")
+
+    settings = load_settings({"TYPESAFE_API_KEY": ""}, tmp_path)
+
+    assert settings.typesafe_api_key is not None
+    assert settings.typesafe_api_key.value == "from-file"
+
+
+def test_overrides_can_also_come_from_the_dotenv_file(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("ESGCHECK_CANDIDATE_CAP=7\n")
+
+    assert load_settings({}, tmp_path).candidate_cap == 7
+    assert load_settings({"ESGCHECK_CANDIDATE_CAP": "9"}, tmp_path).candidate_cap == 9
+
+
+def test_missing_dotenv_file_is_fine(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.anthropic_api_key is None
+    assert settings.typesafe_api_key is None
+
+
+def test_secret_value_is_hidden_in_str_and_repr() -> None:
+    secret = Secret("secret-value-1")
+
+    assert "secret-value-1" not in str(secret)
+    assert "secret-value-1" not in repr(secret)
+    assert secret.value == "secret-value-1"
+
+
+def test_secret_value_is_hidden_in_settings_repr(tmp_path: Path) -> None:
+    settings = load_settings({"ANTHROPIC_API_KEY": "secret-value-1"}, tmp_path)
+
+    assert "secret-value-1" not in repr(settings)
+    assert "secret-value-1" not in str(settings)
+
+
+def test_secret_value_is_hidden_in_traceback_with_locals() -> None:
+    secret = Secret("secret-value-1")
+    try:
+        raise RuntimeError(f"boom {len(secret.value)}")
+    except RuntimeError as error:
+        formatted = "".join(
+            traceback.TracebackException.from_exception(error, capture_locals=True).format()
+        )
+
+    assert "boom 14" in formatted
+    assert "secret = Secret(***)" in formatted
+    assert "secret-value-1" not in formatted
+
+
+def test_dotenv_line_without_equals_sign_is_ignored_with_a_warning(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("# a comment\n\nabc123\nANTHROPIC_API_KEY=test-key-1\n")
+
+    settings = load_settings({}, tmp_path)
+
+    assert settings.warnings == (".env line 3 was ignored: it has no variable name and '='",)
+    assert "abc123" not in repr(settings)
+    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key.value == "test-key-1"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"ESGCHECK_CANDIDATE_CAP=\xff\xfe\nabc\n", b"ESGCHECK_CANDIDATE_CAP=7\n\xff\n"],
+)
+def test_dotenv_that_is_not_utf8_gives_a_settings_error(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / ".env").write_bytes(content)
+
+    with pytest.raises(SettingsError, match=r"\.env is not valid UTF-8 text"):
+        load_settings({}, tmp_path)
+
+
+def test_non_ascii_digits_in_jev_version_are_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_JEV_VERSION"):
+        load_settings({"ESGCHECK_JEV_VERSION": "jev-١.2.3"}, tmp_path)
+
+
+def test_malformed_jev_version_message_does_not_talk_about_aliases(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError) as caught:
+        load_settings({"ESGCHECK_JEV_VERSION": "jev-1.14"}, tmp_path)
+
+    assert "ESGCHECK_JEV_VERSION" in str(caught.value)
+    assert "alias" not in str(caught.value)
+
+
+def test_valid_dotenv_gives_no_warnings(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("# a comment\n\nESGCHECK_CANDIDATE_CAP=7\n")
+
+    assert load_settings({}, tmp_path).warnings == ()

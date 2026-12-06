@@ -1,0 +1,128 @@
+# Spec Delta
+
+## Purpose
+
+Defines where model IDs, thresholds, caps and API keys live, how they are loaded and what happens when a key is missing, so that no stage hard-codes them and the program still runs without optional services.
+
+## ADDED Requirements
+
+### Requirement: Defaults live in settings
+The system SHALL provide these settings with these defaults: model ID `claude-sonnet-5-5`; Jev version `jev-1.14.0`; Jev upper threshold `0.7`; Jev lower threshold `0.3`; candidate fragment cap per condition `15`; confidence cap for a conclusion based on absence `0.75`; confidence cap when Jev is not available `0.6`; cache folder `.cache`; maximum parallel model requests `4`.
+
+#### Scenario: Defaults without any override
+- **GIVEN** an environment with no `ESGCHECK_*` variables
+- **WHEN** the settings are loaded
+- **THEN** the model ID is `claude-sonnet-5-5`
+- **AND** the Jev upper and lower thresholds are `0.7` and `0.3`
+- **AND** the candidate cap is `15`, the absence cap is `0.75` and the no-Jev cap is `0.6`
+- **AND** the cache folder is `.cache` and the parallel limit is `4`
+- **AND** the Jev version is `jev-1.14.0`
+
+### Requirement: Overrides from the environment
+The system SHALL let the environment variable `ESGCHECK_<SETTING>` (setting name in upper case) override the default of a setting, and SHALL reject an override that cannot be read as the setting's type or that breaks a range rule.
+
+#### Scenario: Valid override
+- **GIVEN** the environment variable `ESGCHECK_CANDIDATE_CAP=20`
+- **WHEN** the settings are loaded
+- **THEN** the candidate cap is `20`
+
+#### Scenario: Override in the .env file
+- **GIVEN** a `.env` file with the line `ESGCHECK_CANDIDATE_CAP=7` and no such variable in the environment
+- **WHEN** the settings are loaded
+- **THEN** the candidate cap is `7`
+- **AND** with the environment variable `ESGCHECK_CANDIDATE_CAP=9` the candidate cap is `9`
+
+#### Scenario: Empty override
+- **GIVEN** the environment variable `ESGCHECK_CANDIDATE_CAP=` (empty)
+- **WHEN** the settings are loaded
+- **THEN** the candidate cap is the default `15`
+
+#### Scenario: Value of the wrong type
+- **GIVEN** the environment variable `ESGCHECK_CANDIDATE_CAP=many`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output starts with `error:` and names `ESGCHECK_CANDIDATE_CAP`
+
+#### Scenario: Thresholds out of order
+- **GIVEN** `ESGCHECK_JEV_LOWER_THRESHOLD=0.8` and the default upper threshold `0.7`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output says that the lower threshold must be below the upper threshold
+
+#### Scenario: Probability out of range
+- **GIVEN** `ESGCHECK_JEV_UPPER_THRESHOLD=1.5`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output names `ESGCHECK_JEV_UPPER_THRESHOLD`
+
+### Requirement: Jev version is pinned
+The system SHALL accept as the Jev version only a versioned identifier of the form `jev-<major>.<minor>.<patch>` and SHALL reject moving aliases such as `jev-latest` and `jev-preview`, so that two runs use the same model.
+
+#### Scenario: Another pinned version
+- **GIVEN** the environment variable `ESGCHECK_JEV_VERSION=jev-1.13.0`
+- **WHEN** the settings are loaded
+- **THEN** the Jev version is `jev-1.13.0`
+
+#### Scenario: Alias rejected
+- **GIVEN** the environment variable `ESGCHECK_JEV_VERSION=jev-latest`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output starts with `error:`, names `ESGCHECK_JEV_VERSION` and says that a pinned version such as `jev-1.14.0` is required
+
+#### Scenario: Malformed version
+- **GIVEN** the environment variable `ESGCHECK_JEV_VERSION=jev-1.14`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output names `ESGCHECK_JEV_VERSION`
+
+### Requirement: Keys from the environment
+The system SHALL read `ANTHROPIC_API_KEY` and `TYPESAFE_API_KEY` from the process environment, and from a `.env` file in the current folder when it exists; a value in the process environment SHALL win over `.env`. An empty value counts as missing.
+
+#### Scenario: Key only in .env
+- **GIVEN** a `.env` file with the line `ANTHROPIC_API_KEY=test-key-1` and no such variable in the environment
+- **WHEN** the settings are loaded
+- **THEN** the Anthropic key is `test-key-1`
+
+#### Scenario: Environment wins over .env
+- **GIVEN** `.env` with `ANTHROPIC_API_KEY=from-file` and the environment variable `ANTHROPIC_API_KEY=from-env`
+- **WHEN** the settings are loaded
+- **THEN** the Anthropic key is `from-env`
+
+#### Scenario: Empty value
+- **GIVEN** the environment variable `TYPESAFE_API_KEY=` (empty)
+- **WHEN** the settings are loaded
+- **THEN** the Jev key is reported as not available
+
+#### Scenario: Empty environment value falls back to .env
+- **GIVEN** the environment variable `TYPESAFE_API_KEY=` (empty) and a `.env` line `TYPESAFE_API_KEY=from-file`
+- **WHEN** the settings are loaded
+- **THEN** the Jev key is `from-file`
+
+#### Scenario: .env is not valid UTF-8
+- **GIVEN** a `.env` file whose bytes are not valid UTF-8
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output starts with `error:`, names the `.env` file and says it is not valid UTF-8 text
+- **AND** the output contains no traceback and none of the file's content
+
+#### Scenario: Line without a name in .env
+- **GIVEN** a `.env` file whose only line is `abc123` with no `=`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 0
+- **AND** the error output contains a warning that the line in `.env` was ignored
+- **AND** the warning does not contain the text `abc123`
+
+### Requirement: Missing keys never stop the run
+The system SHALL treat a missing key as "not available", report which keys are available in the log without printing their values, and run the stub to completion.
+
+#### Scenario: No keys at all
+- **GIVEN** an environment with neither key and no `.env`
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 0
+- **AND** the error output says that the Anthropic key and the Jev key are not available
+
+#### Scenario: Keys never printed
+- **GIVEN** `ANTHROPIC_API_KEY=secret-value-1` and `TYPESAFE_API_KEY=secret-value-2`
+- **WHEN** the user runs the stub run
+- **THEN** neither `secret-value-1` nor `secret-value-2` appears in the standard output or the standard error
+- **AND** the error output says that both keys are available
