@@ -41,7 +41,7 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 This group has no code, so it skips the reviewer and tester agents; the result is read by the owner.
 
 - [x] 6.1 Read the Jev documentation (https://docs.typesafe.ai/introduction) and record in the local `plan.md` section 6: SDK `typesafe-sdk`, version `jev-1.14.0` (fallback `jev-1.13.0`), question types, no batch endpoint (many questions per request instead), 64k/32k limits, error codes 429/529 and price; verify each open Jev item in `plan.md` section 6 is either answered or marked as needing a key.
-- [ ] 6.1a When a `TYPESAFE_API_KEY` exists, make one minimal live request with `ESGCHECK_JEV_VERSION` set to the default and record that the version is accepted, the `model` field in the response and the rate limits from the TypeSafe console; verify the result is written in `plan.md`. The request uses a synthetic one-sentence document, not data room text.
+- [x] 6.1a When a `TYPESAFE_API_KEY` exists, make one minimal live request with `ESGCHECK_JEV_VERSION` set to the default and record that the version is accepted, the `model` field in the response and the rate limits from the TypeSafe console; verify the result is written in `plan.md`. The request uses a synthetic one-sentence document, not data room text.
 - [x] 6.2 Check that `rapidocr-onnxruntime` and PyMuPDF install on the pinned Python in a temporary environment; record the result in `plan.md`, and relax or keep the Python pin accordingly.
 
 ## Workflow follow-up
