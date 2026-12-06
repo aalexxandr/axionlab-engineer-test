@@ -18,9 +18,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 3. Document text and outline (code only)
 
-- [ ] 3.1 Test first, then code: the outline of workbooks and CSV files (sheets, row counts, hidden flag, first and last business number). Verify "Workbook outline" on a workbook written in the test, with expected counts written by hand.
-- [ ] 3.2 Test first, then code: the request text of a document (a header with path, kind and outline, then units as `[<address>] <business number> <text>`). Verify "The request carries addresses".
-- [ ] 3.3 Test first, then code: shortening to `catalogue_max_input_chars` (header and outline kept, then the first units of each sheet or the first pages, sharing the budget), and the flag `truncated`. Verify "Document over the limit" and a document just under the limit that is sent whole.
+- [x] 3.1 Test first, then code: the outline of workbooks and CSV files (sheets, row counts, hidden flag, first and last business number). Verify "Workbook outline" on a workbook written in the test, with expected counts written by hand.
+- [x] 3.2 Test first, then code: the request text of a document (a header with path, kind and outline, then units as `[<address>] <business number> <text>`). Verify "The request carries addresses".
+- [x] 3.3 Test first, then code: shortening to `catalogue_max_input_chars` (header and outline kept, then the first units of each sheet or the first pages, sharing the budget), and the flag `truncated`. Verify "Document over the limit" and a document just under the limit that is sent whole.
 
 ## 4. Document cards
 

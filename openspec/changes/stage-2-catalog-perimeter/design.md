@@ -66,7 +66,7 @@ Results are collected by document index, never by completion order.
 
 ### D4. Document text sent to the model
 
-Each unit is serialised as `[<address>] <business number if any> <text>`, under a header with the path, the kind and the outline. When the text exceeds `catalogue_max_input_chars`, code keeps:
+Each unit is serialised as `[<address>] (<business number>) <text>`, the business number in parentheses and only when the unit has one, under a header with the path, the kind and the outline. A sheet with no non-empty row has no unit, so it is not in the outline. When the text exceeds `catalogue_max_input_chars`, code keeps:
 - the header;
 - the outline;
 - the first units of each sheet, or the first pages, sharing the budget evenly.
