@@ -23,3 +23,10 @@ objectives.md
 # python bytecode
 __pycache__/
 *.pyc
+
+# virtual environment and tool caches
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

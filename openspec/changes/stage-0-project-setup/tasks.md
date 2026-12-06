@@ -4,10 +4,10 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 
 ## 1. Project skeleton and checks
 
-- [ ] 1.1 Create the branch `stage-0-project-setup` from `main`; verify with `git branch --show-current`.
-- [ ] 1.2 Add `pyproject.toml` (Python `>=3.12,<3.14`, runtime `python-dotenv` and `typesafe-sdk`, dev `pytest`, `ruff`, `mypy`, `ruff` and `mypy --strict` settings), an empty package `esgcheck/` and `tests/`; verify `uv sync` succeeds on Python 3.13 and `python -c "import typesafe_sdk"` exits with 0.
-- [ ] 1.3 Add a one-line smoke test that imports `esgcheck`, then a `Makefile` with `make check` running `pytest`, `ruff check`, `ruff format --check` and `mypy --strict`; verify `make check` is green, and that it fails when a deliberate type error is added and then removed.
-- [ ] 1.4 Extend `.gitignore` for `.venv/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`; verify `git status --short` shows none of them.
+- [x] 1.1 Create the branch `stage-0-project-setup` from `main`; verify with `git branch --show-current`.
+- [x] 1.2 Add `pyproject.toml` (Python `>=3.12,<3.14`, runtime `python-dotenv` and `typesafe-sdk`, dev `pytest`, `ruff`, `mypy`, `ruff` and `mypy --strict` settings), an empty package `esgcheck/` and `tests/`; verify `uv sync` succeeds on Python 3.13 and `python -c "import typesafe_sdk"` exits with 0.
+- [x] 1.3 Add a one-line smoke test that imports `esgcheck`, then a `Makefile` with `make check` running `pytest`, `ruff check`, `ruff format --check` and `mypy --strict`; verify `make check` is green, and that it fails when a deliberate type error is added and then removed.
+- [x] 1.4 Extend `.gitignore` for `.venv/`, `.mypy_cache/`, `.pytest_cache/`, `.ruff_cache/`; verify `git status --short` shows none of them.
 
 ## 2. Settings
 
