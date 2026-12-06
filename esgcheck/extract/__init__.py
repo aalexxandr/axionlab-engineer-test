@@ -91,6 +91,8 @@ def extract_dataroom(
 def _log(report: ExtractionReport, logger: logging.Logger) -> None:
     for error in report.errors:
         logger.warning("%s: %s", error.path, error.cause)
+    for path in report.unsupported:
+        logger.warning("%s: unsupported file type", path)
     for document in report.documents:
         if any(REPAIRED in unit.flags for unit in document.units):
             logger.warning("%s: repaired while reading, content may be incomplete", document.path)

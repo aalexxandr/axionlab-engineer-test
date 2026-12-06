@@ -342,7 +342,7 @@ The system SHALL keep the text of a PDF that the PDF library had to repair in or
 - **THEN** the report lists it with the cause `damaged file`
 
 ### Requirement: Extraction report
-The system SHALL produce a report with the number of files by type, PDF pages, scanned pages, scanned pages recognised and not recognised, unsupported files and files with errors, and SHALL log it as one `info:` line at the end of extraction, plus one `warning:` line per file with an error.
+The system SHALL produce a report with the number of files by type, PDF pages, scanned pages, scanned pages recognised and not recognised, unsupported files and files with errors, and SHALL log it as one `info:` line at the end of extraction, plus one `warning:` line per file with an error and one per unsupported file, each naming the path.
 
 #### Scenario: Report line
 - **GIVEN** a data room with one two-page text PDF, one workbook and one CSV, and no errors

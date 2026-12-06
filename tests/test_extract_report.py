@@ -146,3 +146,16 @@ def test_summary_line_counts_model_calls_and_cached_answers(tmp_path: Path) -> N
     assert result.report.model_cached == 1
     assert "| calls 2 | cached 1" in result.report.summary_line()
     assert "extraction: files 1" in handler.lines[-1]
+
+
+def test_each_unsupported_file_gets_one_warning_with_its_path(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "old.xls").write_bytes(b"x")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "doc.docx").write_bytes(b"x")
+    write_pdf(tmp_path / "a.pdf", ["Alpha 100"])
+
+    warnings = [message for level, message in run(tmp_path, caplog) if level == "WARNING"]
+
+    assert warnings == ["old.xls: unsupported file type", "sub/doc.docx: unsupported file type"]

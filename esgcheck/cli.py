@@ -2,15 +2,20 @@
 
 import argparse
 import csv
+import dataclasses
 import io
 import logging
 import os
 import tempfile
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from esgcheck.extract import extract_dataroom
 from esgcheck.log import FieldFormatter, Stopwatch
+from esgcheck.model import build_client
+from esgcheck.model.client import Transport
 from esgcheck.settings import Settings, SettingsError, load_settings
 
 HEADER = ("objective_no", "year", "status", "value", "proving_document", "confidence", "reason")
@@ -111,7 +116,10 @@ def main(
     stdout: TextIO,
     stderr: TextIO,
     cwd: Path,
+    transport: Transport | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> int:
+    """Run the command. `transport` and `sleep` let tests replace the model and its waits."""
     parser = _build_parser()
     if any(argument in ("-h", "--help") for argument in argv):
         stdout.write(parser.format_help())
@@ -135,6 +143,10 @@ def main(
     _report_keys(logger, settings)
     if not _has_files(cwd / args.dataroom):
         logger.warning("data room has no files: %s", args.dataroom)
+    # A relative cache folder is relative to the working folder, not to the process.
+    settings = dataclasses.replace(settings, cache_dir=cwd / settings.cache_dir)
+    model = build_client(settings, logger, transport=transport, sleep=sleep)
+    extract_dataroom(cwd / args.dataroom, settings, logger, model)
     try:
         _write_atomically(cwd / args.output, _render_csv())
     except OSError as error:
