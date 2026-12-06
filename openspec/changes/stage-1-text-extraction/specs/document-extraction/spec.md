@@ -7,7 +7,7 @@ Turns every supported file of the data room into text units that carry a precise
 ## ADDED Requirements
 
 ### Requirement: Every data room file is visited
-The system SHALL visit every file under the data room folder, including subfolders, and produce one document per file with its path relative to the data room and the SHA-256 hash of its bytes. Files whose name, or the name of a folder above them inside the data room, starts with `.` SHALL be skipped without a report entry.
+The system SHALL visit every file under the data room folder, including subfolders, and produce one document per file with its path relative to the data room and the SHA-256 hash of its bytes. Files whose name, or the name of a folder above them inside the data room, starts with `.`, and Office lock files whose name starts with `~$`, SHALL be skipped without a report entry.
 
 #### Scenario: Files in subfolders
 - **GIVEN** a data room with `a.pdf` and `sub/b.csv`
@@ -24,6 +24,11 @@ The system SHALL visit every file under the data room folder, including subfolde
 - **GIVEN** a data room with `a.csv` and `.Trash/old.csv`
 - **WHEN** the data room is extracted
 - **THEN** there is one document, `a.csv`, and the report lists no unsupported file
+
+#### Scenario: Office lock file
+- **GIVEN** a data room with `real.csv` and a 165-byte file `~$real.csv`
+- **WHEN** the data room is extracted
+- **THEN** there is one document, `real.csv`, and the report lists no error
 
 #### Scenario: Same content, different names
 - **GIVEN** two files `x.csv` and `y.csv` with identical bytes
@@ -106,7 +111,7 @@ The system SHALL extract every sheet of an XLSX workbook, hidden sheets included
 - **THEN** there are units for rows 1 and 3 only
 
 ### Requirement: Excel values are rendered in one way
-The system SHALL render cell values so that whole numbers have no decimal part (`1250`, not `1250.0`), other numbers use `.` as decimal separator without grouping, dates are `YYYY-MM-DD`, and booleans are `TRUE` or `FALSE`. A cell comment SHALL be added to the row text as `[comment <cell>: <text>]`.
+The system SHALL render cell values so that whole numbers have no decimal part (`1250`, not `1250.0`), other numbers use `.` as decimal separator without grouping and never an exponent (`0.0000001`, not `1e-07`), dates are `YYYY-MM-DD`, date-times are `YYYY-MM-DD HH:MM` (with `:SS` when the seconds are not zero), and booleans are `TRUE` or `FALSE`. A cell comment SHALL be added to the row text as `[comment <cell>: <text>]`.
 
 #### Scenario: Number and date cells
 - **GIVEN** a row with the number `0.25` in `B2` and the date 31 March 2024 in `C2`
@@ -132,13 +137,39 @@ The system SHALL use the value stored in the workbook for a formula cell. When t
 - **WHEN** it is extracted
 - **THEN** the row text contains `C1: 30` and the unit has the flag `formula_recomputed`
 
+#### Scenario: Stored empty result
+- **GIVEN** `B1` holds a formula whose stored result is the empty text, and `A1` is `1`
+- **WHEN** it is extracted
+- **THEN** the row text is `A1: 1` and the unit has no `formula_unresolved` flag
+
+#### Scenario: Pathologically nested formula
+- **GIVEN** `C1` holds a formula with 300 nested parentheses and no stored value, next to normal cells
+- **WHEN** it is extracted
+- **THEN** only `C1` is left as `=<formula>` with the flag `formula_unresolved` and all other rows are kept
+
+#### Scenario: Cells far apart
+- **GIVEN** a sheet with cells only at `A1`, `A500000` and `T1048576`
+- **WHEN** it is extracted
+- **THEN** there are exactly three units, produced in seconds and without reading the empty rest of the sheet
+
+#### Scenario: Long chain of formulas
+- **GIVEN** `A1` to `A399` each hold `=A<next row>+1` with no stored value and `A400` is `1`
+- **WHEN** it is extracted
+- **THEN** the text of row 1 contains `A1: 400`
+- **AND** all 400 rows are present, so one hard formula never costs the rest of the workbook
+
+#### Scenario: Huge range
+- **GIVEN** a formula `=SUM(Data!A1:XFD1048576)` with no stored value over a sheet that uses only `A1` and `B2`
+- **WHEN** it is extracted
+- **THEN** the result is the sum of the filled cells, computed without reading the empty rest of the range
+
 #### Scenario: Missing stored value, unsupported function
 - **GIVEN** `C1` holds `=VLOOKUP(A1,D1:E9,2)` with no stored value
 - **WHEN** it is extracted
 - **THEN** the row text contains `C1: =VLOOKUP(A1,D1:E9,2)` and the unit has the flag `formula_unresolved`
 
 ### Requirement: Business number of a row
-The system SHALL give a row unit a business number when one of its first two non-empty text cells is exactly an identifier of the form `<letters or digits>.<digits>[.<digits>…]` (for example `4.1.2`, `0.2.1.11`, `T.3`), or starts with such an identifier that has at least two dots or a letter prefix, followed by a space. Numeric cells SHALL never give a business number.
+The system SHALL give a row unit a business number when one of the first two non-empty text cells of the row is exactly an identifier of the form `<letters or digits>.<digits>[.<digits>…]`, for example `4.1.2`, `0.2.1.11` or `T.3`.
 
 #### Scenario: Identifier alone in the first cell
 - **GIVEN** a row with `2.3.1` in `A7` and `Scope 1 emissions` in `B7`
@@ -150,13 +181,39 @@ The system SHALL give a row unit a business number when one of its first two non
 - **WHEN** it is extracted
 - **THEN** the unit has the business number `T.4`
 
+#### Scenario: Numeric cell before the identifier
+- **GIVEN** a row with the number `2024` in `A4`, the text `Total` in `B4` and `4.1.2` in `C4`
+- **WHEN** it is extracted
+- **THEN** the unit has the business number `4.1.2`
+
+#### Scenario: Identifier too far along the row
+- **GIVEN** a row with the texts `Section`, `Total` and `4.1.2` in `A4`, `B4` and `C4`
+- **WHEN** it is extracted
+- **THEN** the unit has no business number
+
+### Requirement: Business number at the start of a text
+The system SHALL also take the identifier from the start of a text cell when the identifier is followed by a space and has at least two dots or a letter prefix.
+
 #### Scenario: Identifier followed by a label
 - **GIVEN** a row whose `A3` is the text `1.2.5 Board composition`
 - **WHEN** it is extracted
 - **THEN** the unit has the business number `1.2.5`
 
+#### Scenario: Short numeric label
+- **GIVEN** a row whose `A3` is the text `1.5 kg`
+- **WHEN** it is extracted
+- **THEN** the unit has no business number
+
+### Requirement: What is not a business number
+The system SHALL NOT take a number cell, a formula result or a date as a business number, and each part of an identifier SHALL have at most three characters.
+
 #### Scenario: Numbers are not identifiers
 - **GIVEN** a row whose `A2` is the number `1.5` and whose `B2` is the text `1.5 kg`
+- **WHEN** it is extracted
+- **THEN** the unit has no business number
+
+#### Scenario: Date-like text is not an identifier
+- **GIVEN** a row whose `A3` is the text `12.03.2024 signed`
 - **WHEN** it is extracted
 - **THEN** the unit has no business number
 
@@ -200,6 +257,11 @@ The system SHALL record a file that cannot be read (damaged, password protected,
 - **THEN** every unit of the document has the flag `repaired`
 - **AND** the log has the `warning:` line `two.pdf: repaired while reading, content may be incomplete`
 - **AND** the report lists no error for it
+
+#### Scenario: Damaged contents inside a workbook archive
+- **GIVEN** a workbook whose archive is intact but whose sheet XML is cut off
+- **WHEN** it is extracted
+- **THEN** the report lists it with the cause `damaged file` and the run goes on
 
 #### Scenario: Password-protected PDF
 - **GIVEN** a PDF that needs a password

@@ -27,11 +27,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 4. Excel workbooks
 
-- [ ] 4.1 Test first, then code: one unit per non-empty row with address `<sheet>!<row>`, text `<cell>: <value>` joined by ` | `, hidden sheets flagged; verify "Row text and address", "Hidden sheet" and "Empty rows skipped".
-- [ ] 4.2 Test first, then code: value rendering (whole numbers without `.0`, decimals, dates, datetimes, booleans, line breaks in text) and cell comments; verify "Number and date cells" and "Comment on a cell".
-- [ ] 4.3 Test first, then code: a test helper that writes a minimal XLSX with a stored formula value, then stored values used for formulas; verify "Stored value present".
-- [ ] 4.4 Test first, then code: recomputation of formulas without a stored value (arithmetic, parentheses, unary minus, `SUM`, `AVERAGE`, `MIN`, `MAX`, ranges, other sheets, chains of formulas) and the unresolved cases (unsupported function, cycle, text operand, division by zero); verify "Missing stored value, simple formula" and "Missing stored value, unsupported function" plus one test per unresolved case, with expected values computed by hand.
-- [ ] 4.5 Test first, then code: business numbers of rows; verify the four scenarios of "Business number of a row", plus a row whose identifier is in the second non-empty cell.
+- [x] 4.1 Test first, then code: one unit per non-empty row with address `<sheet>!<row>`, text `<cell>: <value>` joined by ` | `, hidden sheets flagged; verify "Row text and address", "Hidden sheet" and "Empty rows skipped".
+- [x] 4.2 Test first, then code: value rendering (whole numbers without `.0`, decimals, dates, datetimes, booleans, line breaks in text) and cell comments; verify "Number and date cells" and "Comment on a cell".
+- [x] 4.3 Test first, then code: a test helper that writes a minimal XLSX with a stored formula value, then stored values used for formulas; verify "Stored value present".
+- [x] 4.4 Test first, then code: recomputation of formulas without a stored value (arithmetic, parentheses, unary minus, `SUM`, `AVERAGE`, `MIN`, `MAX`, ranges, other sheets, chains of formulas) and the unresolved cases (unsupported function, cycle, text operand, division by zero); verify "Missing stored value, simple formula" and "Missing stored value, unsupported function" plus one test per unresolved case, with expected values computed by hand.
+- [x] 4.5 Test first, then code: business numbers of rows; verify the four scenarios of "Business number of a row", plus a row whose identifier is in the second non-empty cell.
 
 ## 5. CSV files
 

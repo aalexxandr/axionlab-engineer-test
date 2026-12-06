@@ -1,10 +1,13 @@
 import logging
 import os
+import zipfile
 from pathlib import Path
 
 import pymupdf
 import pytest
+from openpyxl import Workbook
 from pdfs import write_encrypted_pdf, write_pdf, write_png_named_pdf
+from xlsx import save
 
 import esgcheck.extract as extract_module
 import esgcheck.extract.pdf as pdf_module
@@ -135,3 +138,52 @@ def test_an_intact_pdf_is_not_flagged_as_repaired(tmp_path: Path) -> None:
     [document] = extract(tmp_path).documents
 
     assert all(REPAIRED not in unit.flags for unit in document.units)
+
+
+def test_zero_byte_workbook_is_reported_as_empty(tmp_path: Path) -> None:
+    (tmp_path / "empty.xlsx").write_bytes(b"")
+
+    result = extract(tmp_path)
+
+    assert result.report.errors == (FileError("empty.xlsx", "empty file"),)
+
+
+def test_damaged_workbook_is_reported_and_other_files_still_extracted(tmp_path: Path) -> None:
+    (tmp_path / "bad.xlsx").write_bytes(b"not a workbook")
+    write_pdf(tmp_path / "good.pdf", ["Alpha 100"])
+
+    result = extract(tmp_path)
+
+    assert result.report.errors == (FileError("bad.xlsx", "damaged file"),)
+    assert [document.path for document in result.documents] == ["good.pdf"]
+
+
+def test_zip_that_is_not_a_workbook_is_reported_as_damaged(tmp_path: Path) -> None:
+    with zipfile.ZipFile(tmp_path / "other.xlsx", "w") as archive:
+        archive.writestr("hello.txt", "hello")
+
+    result = extract(tmp_path)
+
+    assert result.report.errors == (FileError("other.xlsx", "damaged file"),)
+
+
+def test_truncated_workbook_is_reported_as_damaged(tmp_path: Path) -> None:
+    workbook = Workbook()
+    workbook.active["A1"] = "text"  # type: ignore[index]
+    path = save(workbook, tmp_path / "cut.xlsx")
+    path.write_bytes(path.read_bytes()[:100])
+
+    result = extract(tmp_path)
+
+    assert result.report.errors == (FileError("cut.xlsx", "damaged file"),)
+
+
+def test_password_protected_workbook_is_reported_with_its_cause(tmp_path: Path) -> None:
+    # An encrypted workbook is an OLE2 container, not a ZIP archive; its first bytes are fixed.
+    (tmp_path / "locked.xlsx").write_bytes(bytes.fromhex("d0cf11e0a1b11ae1") + bytes(512))
+
+    result = extract(tmp_path)
+
+    assert result.report.errors == (
+        FileError("locked.xlsx", "password protected or old xls format"),
+    )

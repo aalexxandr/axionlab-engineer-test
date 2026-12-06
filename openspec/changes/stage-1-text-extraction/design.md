@@ -64,6 +64,9 @@ Flags are strings, not booleans, so later stages and the journal can list them w
 
 - [Sonnet misreads a digit on a scan] → the unit is flagged `numbers_unverified`; the independent check is the separate change `stage-1b-scan-cross-check`, and confidence effects come with stage 7.
 - [Sonnet adds text that is not on the page] → the prompt forbids comments; stage 5 quote verification only accepts quotes found in the unit text, and stage-1b compares numbers with a second OCR.
+- [Excel details that are dropped] → number formats (a `0.0%` cell shows `0.153`, units written in the format disappear), hyperlink targets, hidden rows and columns, merged-cell extents and durations (shown as Python text) are not carried into the text. Quote verification in stage 5 must therefore compare values, not formatting (a quoted `15.3 %` and a cell `0.153` are different numbers to `values.py`); this is an open risk to be resolved with stage 5, possibly by rendering percent-formatted cells as percentages.
+- [Sheet names with `!`] → the address is `<sheet>!<row>`; the row is the part after the last `!`.
+- [Large or hostile files] → there is no cap on the unpacked size of a workbook (a 400 MB-inflated archive was read with 1.9 GB of memory); no change planned in stage 1.
 - [Ambiguous numbers such as `1.234`] → both readings are kept, so a quote matches either; the decision of which reading is right is left to the stage that compares with a threshold.
 - [Day-first date reading is wrong for an English `03/04/2025`] → the data room is Belgian; month-first numeric dates are not supported and this is written in the README limitations.
 - [Business-number pattern hits a label such as `A.1 Scope`] → acceptable: it only adds an address; a wrong business number cannot change a status, and stage 2 lists the sections of large tables anyway.

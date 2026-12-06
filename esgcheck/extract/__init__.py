@@ -16,10 +16,14 @@ from esgcheck.documents import (
     Unit,
 )
 from esgcheck.extract.pdf import extract_pdf
+from esgcheck.extract.xlsx import extract_xlsx
 from esgcheck.settings import Settings
 
 _Extractor = Callable[[bytes, Settings], tuple[Unit, ...]]
-_EXTRACTORS: dict[str, tuple[Kind, _Extractor]] = {".pdf": ("pdf", extract_pdf)}
+_EXTRACTORS: dict[str, tuple[Kind, _Extractor]] = {
+    ".pdf": ("pdf", extract_pdf),
+    ".xlsx": ("xlsx", extract_xlsx),
+}
 
 
 @dataclass(frozen=True)
@@ -45,7 +49,7 @@ def extract_dataroom(root: Path, settings: Settings, logger: logging.Logger) -> 
         if not path.is_file():
             continue
         parts = path.relative_to(root).parts
-        if any(part.startswith(".") for part in parts):
+        if any(part.startswith(".") for part in parts) or path.name.startswith("~$"):
             continue
         relative = path.relative_to(root).as_posix()
         entry = _EXTRACTORS.get(path.suffix.lower())

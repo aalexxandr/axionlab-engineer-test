@@ -2,7 +2,9 @@ import logging
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
 from pdfs import write_pdf
+from xlsx import save
 
 from esgcheck.extract import extract_dataroom
 from esgcheck.settings import Settings
@@ -96,3 +98,21 @@ def test_no_warning_for_a_clean_data_room(tmp_path: Path, caplog: pytest.LogCapt
     records = run(tmp_path, caplog)
 
     assert [level for level, _ in records] == ["INFO"]
+
+
+def test_summary_counts_workbooks_and_their_rows_are_not_pages(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    write_pdf(tmp_path / "a.pdf", ["Alpha 100"])
+    workbook = Workbook()
+    workbook.active["A1"] = "x"  # type: ignore[index]
+    workbook.active["A2"] = "y"  # type: ignore[index]
+    save(workbook, tmp_path / "b.xlsx")
+
+    records = run(tmp_path, caplog)
+
+    [line] = [message for level, message in records if level == "INFO"]
+    assert "files 2" in line
+    assert "pdf 1" in line
+    assert "xlsx 1" in line
+    assert "pages 1" in line
