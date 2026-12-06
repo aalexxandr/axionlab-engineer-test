@@ -11,11 +11,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 
 ## 2. Settings
 
-- [ ] 2.1 Test first, then code: defaults of all settings listed in the spec (scenario "Defaults without any override").
-- [ ] 2.2 Test first, then code: `ESGCHECK_<SETTING>` overrides and errors for wrong type, thresholds out of order and probability out of range; verify each spec scenario has a test with a literal expected message fragment.
-- [ ] 2.3 Test first, then code: Jev version is pinned: default `jev-1.14.0`, `jev-1.13.0` accepted, `jev-latest`, `jev-preview` and `jev-1.14` rejected with an error naming `ESGCHECK_JEV_VERSION`; verify each spec scenario of "Jev version is pinned" has a test.
-- [ ] 2.4 Test first, then code: key loading from the mapping and from `.env`, environment wins, empty value is missing; verify with `tmp_path` fixtures and no real environment access.
-- [ ] 2.5 Test first, then code: key wrapper hides values in `str`, `repr` and in a formatted traceback; the `.env` line without `=` produces a warning with the line number and never the content.
+- [x] 2.1 Test first, then code: defaults of all settings listed in the spec (scenario "Defaults without any override").
+- [x] 2.2 Test first, then code: `ESGCHECK_<SETTING>` overrides and errors for wrong type, thresholds out of order and probability out of range; verify each spec scenario has a test with a literal expected message fragment.
+- [x] 2.3 Test first, then code: Jev version is pinned: default `jev-1.14.0`, `jev-1.13.0` accepted, `jev-latest`, `jev-preview` and `jev-1.14` rejected with an error naming `ESGCHECK_JEV_VERSION`; verify each spec scenario of "Jev version is pinned" has a test.
+- [x] 2.4 Test first, then code: key loading from the mapping and from `.env`, environment wins, empty value is missing; verify with `tmp_path` fixtures and no real environment access.
+- [x] 2.5 Test first, then code: key wrapper hides values in `str`, `repr` and in a formatted traceback; the `.env` line without `=` produces a warning with the line number and never the content.
 
 ## 3. Logging
 

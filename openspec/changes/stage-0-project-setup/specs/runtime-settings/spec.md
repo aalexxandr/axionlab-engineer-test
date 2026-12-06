@@ -26,6 +26,17 @@ The system SHALL let the environment variable `ESGCHECK_<SETTING>` (setting name
 - **WHEN** the settings are loaded
 - **THEN** the candidate cap is `20`
 
+#### Scenario: Override in the .env file
+- **GIVEN** a `.env` file with the line `ESGCHECK_CANDIDATE_CAP=7` and no such variable in the environment
+- **WHEN** the settings are loaded
+- **THEN** the candidate cap is `7`
+- **AND** with the environment variable `ESGCHECK_CANDIDATE_CAP=9` the candidate cap is `9`
+
+#### Scenario: Empty override
+- **GIVEN** the environment variable `ESGCHECK_CANDIDATE_CAP=` (empty)
+- **WHEN** the settings are loaded
+- **THEN** the candidate cap is the default `15`
+
 #### Scenario: Value of the wrong type
 - **GIVEN** the environment variable `ESGCHECK_CANDIDATE_CAP=many`
 - **WHEN** the user runs the stub run
@@ -81,6 +92,18 @@ The system SHALL read `ANTHROPIC_API_KEY` and `TYPESAFE_API_KEY` from the proces
 - **GIVEN** the environment variable `TYPESAFE_API_KEY=` (empty)
 - **WHEN** the settings are loaded
 - **THEN** the Jev key is reported as not available
+
+#### Scenario: Empty environment value falls back to .env
+- **GIVEN** the environment variable `TYPESAFE_API_KEY=` (empty) and a `.env` line `TYPESAFE_API_KEY=from-file`
+- **WHEN** the settings are loaded
+- **THEN** the Jev key is `from-file`
+
+#### Scenario: .env is not valid UTF-8
+- **GIVEN** a `.env` file whose bytes are not valid UTF-8
+- **WHEN** the user runs the stub run
+- **THEN** the exit code is 1
+- **AND** the error output starts with `error:`, names the `.env` file and says it is not valid UTF-8 text
+- **AND** the output contains no traceback and none of the file's content
 
 #### Scenario: Line without a name in .env
 - **GIVEN** a `.env` file whose only line is `abc123` with no `=`
