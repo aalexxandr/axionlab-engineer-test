@@ -66,6 +66,8 @@ The unit of work is one task group in the change's `tasks.md` (for example "1. P
 
 Agent reports go to `.agent-reports/` (ignored by git: they may quote local data).
 
+Run the `code-reviewer` and `manual-tester` agents outside plan mode: a subagent inherits the session's plan mode, and in it the tester cannot run commands or write its report.
+
 # Data hygiene
 
 - Never commit the task files, `plan.md`, `.env`, caches, output CSVs or the journal produced by a run.
