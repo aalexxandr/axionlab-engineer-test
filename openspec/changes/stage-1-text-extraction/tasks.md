@@ -19,11 +19,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 3. Data room walk, PDF text layer and the report
 
-- [ ] 3.1 Test first, then code: the data model and the walk over the data room (subfolders, relative POSIX paths, SHA-256, dotfiles skipped, unsupported extensions listed); verify the three scenarios of "Every data room file is visited" and "Unsupported format".
-- [ ] 3.2 Test first, then code: PDF text layer per page with addresses `page <n>` and source `text_layer`; verify "Two-page PDF" on a PDF written by PyMuPDF in the test.
-- [ ] 3.3 Test first, then code: scan detection and blank pages without any model call yet (scanned pages flagged `not_recognized` for now); verify "Blank page", "Image-only page" and "Page with a short caption and an image" with `scan_min_chars` from settings.
-- [ ] 3.4 Test first, then code: damaged, password-protected and empty files become report errors while other files are extracted, and an unexpected exception in one file is caught at the file level; verify the scenarios of "Broken and unsupported files do not stop extraction".
-- [ ] 3.5 Test first, then code: report counts and the `info:` summary line with `files`, per-type counts, `pages`, `scanned`, `errors`, plus one `warning:` line per file with an error and no traceback; verify "Report line" and "Error line".
+- [x] 3.1 Test first, then code: the data model and the walk over the data room (subfolders, relative POSIX paths, SHA-256, dotfiles skipped, unsupported extensions listed); verify the three scenarios of "Every data room file is visited" and "Unsupported format".
+- [x] 3.2 Test first, then code: PDF text layer per page with addresses `page <n>` and source `text_layer`; verify "Two-page PDF" on a PDF written by PyMuPDF in the test.
+- [x] 3.3 Test first, then code: scan detection and blank pages without any model call yet (scanned pages flagged `not_recognized` for now); verify "Blank page", "Image-only page" and "Page with a short caption and an image" with `scan_min_chars` from settings.
+- [x] 3.4 Test first, then code: damaged, password-protected and empty files become report errors while other files are extracted, and an unexpected exception in one file is caught at the file level; verify the scenarios of "Broken and unsupported files do not stop extraction".
+- [x] 3.5 Test first, then code: report counts and the `info:` summary line with `files`, per-type counts, `pages`, `scanned`, `errors`, plus one `warning:` line per file with an error and no traceback; verify "Report line" and "Error line".
 
 ## 4. Excel workbooks
 

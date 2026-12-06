@@ -1,0 +1,82 @@
+"""The data model of extraction: addressed text units, documents and the extraction report."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+Kind = Literal["pdf", "xlsx", "csv"]
+Source = Literal["text_layer", "ocr", "cell", "csv_row"]
+
+BLANK = "blank"
+NOT_RECOGNIZED = "not_recognized"
+NUMBERS_UNVERIFIED = "numbers_unverified"
+HIDDEN_SHEET = "hidden_sheet"
+FORMULA_RECOMPUTED = "formula_recomputed"
+FORMULA_UNRESOLVED = "formula_unresolved"
+REPAIRED = "repaired"
+
+
+@dataclass(frozen=True)
+class Unit:
+    """One addressed piece of text: a PDF page, a sheet row or a CSV row."""
+
+    address: str
+    text: str
+    source: Source
+    business_id: str | None = None
+    flags: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class Document:
+    path: str
+    sha256: str
+    kind: Kind
+    units: tuple[Unit, ...]
+
+
+@dataclass(frozen=True)
+class FileError:
+    path: str
+    cause: str
+
+
+@dataclass(frozen=True)
+class ExtractionReport:
+    documents: tuple[Document, ...] = ()
+    unsupported: tuple[str, ...] = ()
+    errors: tuple[FileError, ...] = ()
+
+    def _count(self, kind: Kind) -> int:
+        return sum(document.kind == kind for document in self.documents)
+
+    def _units(self) -> list[Unit]:
+        return [unit for document in self.documents for unit in document.units]
+
+    @property
+    def pages(self) -> int:
+        return sum(len(document.units) for document in self.documents if document.kind == "pdf")
+
+    @property
+    def scanned(self) -> int:
+        return sum(unit.source == "ocr" for unit in self._units())
+
+    @property
+    def not_recognised(self) -> int:
+        return sum(NOT_RECOGNIZED in unit.flags for unit in self._units())
+
+    @property
+    def files(self) -> int:
+        return len(self.documents) + len(self.unsupported) + len(self.errors)
+
+    def summary_line(self) -> str:
+        return (
+            f"extraction: files {self.files} | pdf {self._count('pdf')} "
+            f"xlsx {self._count('xlsx')} csv {self._count('csv')} | pages {self.pages} | "
+            f"scanned {self.scanned} (recognised {self.scanned - self.not_recognised}, "
+            f"not recognised {self.not_recognised}) | unsupported {len(self.unsupported)} | "
+            f"errors {len(self.errors)}"
+        )
+
+
+class ExtractionError(Exception):
+    """A file cannot be read. The message is the short cause shown in the report."""

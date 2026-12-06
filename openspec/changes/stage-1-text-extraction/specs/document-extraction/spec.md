@@ -7,7 +7,7 @@ Turns every supported file of the data room into text units that carry a precise
 ## ADDED Requirements
 
 ### Requirement: Every data room file is visited
-The system SHALL visit every file under the data room folder, including subfolders, and produce one document per file with its path relative to the data room and the SHA-256 hash of its bytes. Files whose name starts with `.` SHALL be skipped without a report entry.
+The system SHALL visit every file under the data room folder, including subfolders, and produce one document per file with its path relative to the data room and the SHA-256 hash of its bytes. Files whose name, or the name of a folder above them inside the data room, starts with `.` SHALL be skipped without a report entry.
 
 #### Scenario: Files in subfolders
 - **GIVEN** a data room with `a.pdf` and `sub/b.csv`
@@ -19,6 +19,11 @@ The system SHALL visit every file under the data room folder, including subfolde
 - **WHEN** the data room is extracted
 - **THEN** there is one document, `a.csv`
 - **AND** the report lists no unsupported file
+
+#### Scenario: File inside a dot folder
+- **GIVEN** a data room with `a.csv` and `.Trash/old.csv`
+- **WHEN** the data room is extracted
+- **THEN** there is one document, `a.csv`, and the report lists no unsupported file
 
 #### Scenario: Same content, different names
 - **GIVEN** two files `x.csv` and `y.csv` with identical bytes
@@ -36,7 +41,7 @@ The system SHALL turn each page of a PDF with a text layer into one unit with ad
 - **AND** both units have source `text_layer`
 
 ### Requirement: Scanned pages are detected
-The system SHALL treat a PDF page as scanned when its text layer has fewer non-space characters than the setting `scan_min_chars` and the page holds at least one image. A page with too little text and no image SHALL be a blank unit with empty text and the flag `blank`.
+The system SHALL treat a PDF page as scanned when its text layer has fewer non-space characters than the setting `scan_min_chars` and the page holds at least one image. A page with too little text and no image SHALL keep its text as a `text_layer` unit; a page with no text and no image SHALL be a unit with empty text and the flag `blank`.
 
 #### Scenario: Image-only page
 - **GIVEN** a PDF page that holds only an image and no text layer
@@ -48,6 +53,12 @@ The system SHALL treat a PDF page as scanned when its text layer has fewer non-s
 - **WHEN** it is extracted
 - **THEN** the unit `page 2` has empty text and the flag `blank`
 - **AND** no model call is made for it
+
+#### Scenario: Short text and no image
+- **GIVEN** `scan_min_chars` is `20` and a page with the text `Total 5` and no image
+- **WHEN** it is extracted
+- **THEN** the unit has the text `Total 5` and source `text_layer`
+- **AND** it does not have the flag `blank`
 
 #### Scenario: Page with a short caption and an image
 - **GIVEN** `scan_min_chars` is `20` and a page with an image and the text `Page 3` only
@@ -177,6 +188,19 @@ The system SHALL record a file that cannot be read (damaged, password protected,
 - **THEN** the report lists `bad.pdf` with an error
 - **AND** `good.csv` is extracted
 
+#### Scenario: Image or other file under a .pdf name
+- **GIVEN** a PNG image saved as `img.pdf`
+- **WHEN** it is extracted
+- **THEN** the report lists `img.pdf` with the cause `not a PDF file`
+- **AND** no unit is produced for it
+
+#### Scenario: Repaired PDF
+- **GIVEN** a two-page PDF cut to half of its bytes, which the PDF library can still open after repairing it
+- **WHEN** it is extracted
+- **THEN** every unit of the document has the flag `repaired`
+- **AND** the log has the `warning:` line `two.pdf: repaired while reading, content may be incomplete`
+- **AND** the report lists no error for it
+
 #### Scenario: Password-protected PDF
 - **GIVEN** a PDF that needs a password
 - **WHEN** it is extracted
@@ -192,6 +216,14 @@ The system SHALL record a file that cannot be read (damaged, password protected,
 - **WHEN** the data room is extracted
 - **THEN** the report lists `notes.docx` as unsupported
 - **AND** the run does not stop
+
+### Requirement: Repaired files are flagged
+The system SHALL keep the text of a PDF that the PDF library had to repair in order to open it, mark every unit of it with the flag `repaired` and log one warning for the file, because pages may have been lost without notice. A repaired PDF with no readable page SHALL be an error with the cause `damaged file`.
+
+#### Scenario: Repaired file without pages
+- **GIVEN** a PDF damaged so that no page can be read after repair
+- **WHEN** it is extracted
+- **THEN** the report lists it with the cause `damaged file`
 
 ### Requirement: Extraction report
 The system SHALL produce a report with the number of files by type, PDF pages, scanned pages, scanned pages recognised and not recognised, unsupported files and files with errors, and SHALL log it as one `info:` line at the end of extraction, plus one `warning:` line per file with an error.
