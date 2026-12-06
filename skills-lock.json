@@ -14,34 +14,6 @@
       "source": "wshobson/agents",
       "sourceType": "github"
     },
-    "openspec-apply-change": {
-      "commit": "7413e4142d8e1639f03dd718f654b771cc2b874d",
-      "computedHash": "0dc7b2a88fb68e5e436f1ddfd5daff32e400e03da53b15c706a784543d2b6109",
-      "skillPath": "skills/openspec-apply-change/SKILL.md",
-      "source": "Fission-AI/OpenSpec",
-      "sourceType": "github"
-    },
-    "openspec-archive-change": {
-      "commit": "7413e4142d8e1639f03dd718f654b771cc2b874d",
-      "computedHash": "3b5480a7cedd046a0be30b628523981c15a4bcf24480f9f09336e0af925a2dfb",
-      "skillPath": "skills/openspec-archive-change/SKILL.md",
-      "source": "Fission-AI/OpenSpec",
-      "sourceType": "github"
-    },
-    "openspec-propose": {
-      "commit": "7413e4142d8e1639f03dd718f654b771cc2b874d",
-      "computedHash": "3fc05cf6257ab97b267894f538aed24e258d83eedcfda1828339b4b7440296ab",
-      "skillPath": "skills/openspec-propose/SKILL.md",
-      "source": "Fission-AI/OpenSpec",
-      "sourceType": "github"
-    },
-    "openspec-update-change": {
-      "commit": "7413e4142d8e1639f03dd718f654b771cc2b874d",
-      "computedHash": "b893063942630e55218b95a2844f8739411438ad177a15297d2893e741135526",
-      "skillPath": "skills/openspec-update-change/SKILL.md",
-      "source": "Fission-AI/OpenSpec",
-      "sourceType": "github"
-    },
     "prompt-engineering-patterns": {
       "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
       "computedHash": "19df76da97709cf86875b769626a5c178ce20f9cc9e5e3bf96821518a736b38c",
