@@ -33,8 +33,8 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 
 ## 5. Documentation and examples
 
-- [ ] 5.1 Check `.env.example` (already created: two key names with empty values, `ESGCHECK_JEV_VERSION=jev-1.14.0` and the other `ESGCHECK_*` overrides commented out) against the final setting names in code; verify copying it to `.env` leaves both keys reported as not available.
-- [ ] 5.2 Write the README: what the program does in two sentences, installation with `uv` and with plain `pip`, key setup, the one-line run command, `make check`; verify by running every command in the README on a clean clone in a temporary folder.
+- [x] 5.1 Check `.env.example` (already created: two key names with empty values, `ESGCHECK_JEV_VERSION=jev-1.14.0` and the other `ESGCHECK_*` overrides commented out) against the final setting names in code; verify copying it to `.env` leaves both keys reported as not available.
+- [x] 5.2 Write the README: what the program does in two sentences, installation with `uv` and with plain `pip`, key setup, the one-line run command, `make check`; verify by running every command in the README on a clean clone in a temporary folder.
 
 ## 6. Jev documentation study (not code)
 
