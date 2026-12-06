@@ -36,6 +36,7 @@ class Secret:
 @dataclass(frozen=True)
 class Settings:
     model_id: str = "claude-sonnet-5-5"
+    ocr_model_id: str = "claude-haiku-5-5"
     jev_version: str = "jev-1.14.0"
     jev_upper_threshold: float = 0.7
     jev_lower_threshold: float = 0.3
@@ -48,7 +49,7 @@ class Settings:
     scan_min_chars: int = 20
     scan_max_image_bytes: int = 7_000_000
     scan_max_edge: int = 8000
-    ocr_prompt_version: str = "ocr_page_v1"
+    ocr_prompt_version: str = "ocr_page_v2"
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
@@ -177,6 +178,7 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         )
     return Settings(
         model_id=_text(env, "model_id", defaults.model_id),
+        ocr_model_id=_text(env, "ocr_model_id", defaults.ocr_model_id),
         jev_version=_jev_version(env, defaults.jev_version),
         jev_upper_threshold=upper,
         jev_lower_threshold=lower,

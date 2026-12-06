@@ -39,9 +39,9 @@ def make_client(
     return model_client(settings, transport, logger, sleep), sleep, handler.lines
 
 
-def test_the_request_carries_the_model_id_from_settings_and_the_prompt(tmp_path: Path) -> None:
+def test_the_request_carries_the_ocr_model_id_from_settings_and_the_prompt(tmp_path: Path) -> None:
     transport = ScriptedTransport(["page text"])
-    client, _, _ = make_client(tmp_path, transport, model_id="claude-test-model")
+    client, _, _ = make_client(tmp_path, transport, ocr_model_id="claude-test-model")
 
     result = client.transcribe_image(PNG, PROMPT)
 
@@ -97,11 +97,11 @@ def test_a_new_run_with_the_same_cache_folder_makes_no_call(tmp_path: Path) -> N
 
 
 def test_a_different_model_id_misses_the_cache(tmp_path: Path) -> None:
-    make_client(tmp_path, ScriptedTransport(["one"]), model_id="m1")[0].transcribe_image(
+    make_client(tmp_path, ScriptedTransport(["one"]), ocr_model_id="m1")[0].transcribe_image(
         PNG, PROMPT
     )
     transport = ScriptedTransport(["two"])
-    client, _, _ = make_client(tmp_path, transport, model_id="m2")
+    client, _, _ = make_client(tmp_path, transport, ocr_model_id="m2")
 
     result = client.transcribe_image(PNG, PROMPT)
 
@@ -344,3 +344,14 @@ def test_the_reason_after_the_last_retry_names_the_last_cause(tmp_path: Path) ->
     result = client.transcribe_image(PNG, PROMPT)
 
     assert result == Unavailable("the model did not answer after 2 attempts (HTTP 529)")
+
+
+def test_the_general_model_id_does_not_change_the_transcription_model(tmp_path: Path) -> None:
+    transport = ScriptedTransport(["x"])
+    client, _, _ = make_client(
+        tmp_path, transport, model_id="other-model", ocr_model_id="scan-model"
+    )
+
+    client.transcribe_image(PNG, PROMPT)
+
+    assert transport.requests[0].model == "scan-model"

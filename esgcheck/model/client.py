@@ -81,7 +81,7 @@ class ModelClient:
             return Unavailable(NO_KEY)
         if self._key_rejected:
             return Unavailable("the Anthropic API key was rejected")
-        model = self._settings.model_id
+        model = self._settings.ocr_model_id
         key = self._cache.key(model, prompt.version, prompt.text, png)
         text = self._cache.get(key)
         if text is not None:

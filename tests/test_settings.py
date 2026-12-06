@@ -10,6 +10,7 @@ def test_defaults_without_any_override(tmp_path: Path) -> None:
     settings = load_settings({}, tmp_path)
 
     assert settings.model_id == "claude-sonnet-5-5"
+    assert settings.ocr_model_id == "claude-haiku-5-5"
     assert settings.jev_version == "jev-1.14.0"
     assert settings.jev_upper_threshold == 0.7
     assert settings.jev_lower_threshold == 0.3
@@ -29,6 +30,7 @@ def test_valid_integer_override(tmp_path: Path) -> None:
 def test_other_overrides_are_read(tmp_path: Path) -> None:
     env = {
         "ESGCHECK_MODEL_ID": "claude-test-model",
+        "ESGCHECK_OCR_MODEL_ID": "claude-scan-model",
         "ESGCHECK_ABSENCE_CONFIDENCE_CAP": "0.5",
         "ESGCHECK_CACHE_DIR": "somewhere/cache",
         "ESGCHECK_MAX_PARALLEL_REQUESTS": "2",
@@ -37,6 +39,7 @@ def test_other_overrides_are_read(tmp_path: Path) -> None:
     settings = load_settings(env, tmp_path)
 
     assert settings.model_id == "claude-test-model"
+    assert settings.ocr_model_id == "claude-scan-model"
     assert settings.absence_confidence_cap == 0.5
     assert settings.cache_dir == Path("somewhere/cache")
     assert settings.max_parallel_requests == 2
@@ -229,7 +232,7 @@ def test_extraction_defaults_without_any_override(tmp_path: Path) -> None:
 
     assert settings.scan_dpi == 200
     assert settings.scan_min_chars == 20
-    assert settings.ocr_prompt_version == "ocr_page_v1"
+    assert settings.ocr_prompt_version == "ocr_page_v2"
     assert settings.model_max_retries == 3
     assert settings.model_max_tokens == 8192
     assert settings.model_timeout_seconds == 120
@@ -282,7 +285,7 @@ def test_ocr_prompt_version_cannot_point_outside_the_prompt_folder(
 def test_empty_ocr_prompt_version_keeps_the_default(tmp_path: Path) -> None:
     settings = load_settings({"ESGCHECK_OCR_PROMPT_VERSION": ""}, tmp_path)
 
-    assert settings.ocr_prompt_version == "ocr_page_v1"
+    assert settings.ocr_prompt_version == "ocr_page_v2"
 
 
 @pytest.mark.parametrize(
