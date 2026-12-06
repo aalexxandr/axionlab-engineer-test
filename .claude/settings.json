@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*skills add*)",
+      "Bash(*skills install*)",
+      "Bash(*skills update*)",
+      "Bash(*skills init*)"
+    ],
+    "deny": [
+      "Bash(*skills add* -g*)",
+      "Bash(*skills add* --global*)",
+      "Bash(*skills install* -g*)",
+      "Bash(*skills install* --global*)",
+      "Bash(*skills update* -g*)",
+      "Bash(*skills update* --global*)",
+      "Write(~/.claude/skills/**)",
+      "Edit(~/.claude/skills/**)"
+    ]
+  }
+}
