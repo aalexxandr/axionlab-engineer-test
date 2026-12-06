@@ -24,12 +24,12 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 
 ## 4. CLI entry point and CSV header
 
-- [ ] 4.1 Test first, then code: `main` on valid inputs returns 0 and writes the header-only CSV, expected text written literally in the test (scenarios "Stub run on valid inputs" and "Header with no data rows").
-- [ ] 4.2 Test first, then code: wrong argument count gives exit code 2, a `usage` message and no output file; `--help` names the three arguments.
-- [ ] 4.3 Test first, then code: each input error scenario (objectives missing, objectives is a folder, data room missing, data room is a file, output is a folder) gives exit code 1, one `error:` line with the path, no traceback, and leaves an existing output untouched.
-- [ ] 4.4 Test first, then code: output replaced on rerun, parent folders created, atomic write (a simulated write failure leaves the old file intact).
-- [ ] 4.5 Test first, then code: empty data room warning; missing keys reported without values; keys never in output; invalid settings turn into `error:` with exit code 1.
-- [ ] 4.6 Add `esgcheck/__main__.py` and verify `python -m esgcheck` end to end through `subprocess` for one success scenario and one failure scenario.
+- [x] 4.1 Test first, then code: `main` on valid inputs returns 0 and writes the header-only CSV, expected text written literally in the test (scenarios "Stub run on valid inputs" and "Header with no data rows").
+- [x] 4.2 Test first, then code: wrong argument count gives exit code 2, a `usage` message and no output file; `--help` names the three arguments.
+- [x] 4.3 Test first, then code: each input error scenario (objectives missing, objectives is a folder, data room missing, data room is a file, output is a folder) gives exit code 1, one `error:` line with the path, no traceback, and leaves an existing output untouched.
+- [x] 4.4 Test first, then code: output replaced on rerun, parent folders created, atomic write (a simulated write failure leaves the old file intact).
+- [x] 4.5 Test first, then code: empty data room warning; missing keys reported without values; keys never in output; invalid settings turn into `error:` with exit code 1.
+- [x] 4.6 Add `esgcheck/__main__.py` and verify `python -m esgcheck` end to end through `subprocess` for one success scenario and one failure scenario.
 
 ## 5. Documentation and examples
 

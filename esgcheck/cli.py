@@ -1,0 +1,145 @@
+"""Command line entry point: `python -m esgcheck <objectives> <dataroom> <output>`."""
+
+import argparse
+import csv
+import io
+import logging
+import os
+import tempfile
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import NoReturn, TextIO
+
+from esgcheck.log import FieldFormatter, Stopwatch
+from esgcheck.settings import Settings, SettingsError, load_settings
+
+HEADER = ("objective_no", "year", "status", "value", "proving_document", "confidence", "reason")
+
+
+class _UsageError(Exception):
+    """The command line has the wrong shape."""
+
+
+class _InputError(Exception):
+    """An input path cannot be used. The message is shown to the user."""
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        raise _UsageError(f"{self.format_usage()}{self.prog}: error: {message}")
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = _Parser(
+        prog="python -m esgcheck",
+        add_help=False,
+        description="Check a company's data room against a list of sustainability objectives.",
+    )
+    parser.add_argument("objectives", help="the objectives file (Markdown)")
+    parser.add_argument("dataroom", help="the folder with the company's documents")
+    parser.add_argument("output", help="where to write the result CSV")
+    return parser
+
+
+def _check_inputs(cwd: Path, objectives: str, dataroom: str, output: str) -> None:
+    objectives_path = cwd / objectives
+    if not objectives_path.exists():
+        raise _InputError(f"objectives file not found: {objectives}")
+    if not objectives_path.is_file():
+        raise _InputError(f"objectives path is not a file: {objectives}")
+    dataroom_path = cwd / dataroom
+    if not dataroom_path.exists():
+        raise _InputError(f"data room folder not found: {dataroom}")
+    if not dataroom_path.is_dir():
+        raise _InputError(f"data room path is not a folder: {dataroom}")
+    if (cwd / output).is_dir():
+        raise _InputError(f"output path is a folder: {output}")
+
+
+def _current_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Write `text` to `path` so that a failure never leaves a half-written or missing file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+            stream.write(text)
+        os.chmod(temporary, 0o666 & ~_current_umask())
+        os.replace(temporary, path)
+    except BaseException:
+        Path(temporary).unlink(missing_ok=True)
+        raise
+
+
+def _make_logger(stderr: TextIO) -> logging.Logger:
+    handler = logging.StreamHandler(stderr)
+    handler.setFormatter(FieldFormatter())
+    logger = logging.Logger("esgcheck", level=logging.INFO)
+    logger.addHandler(handler)
+    return logger
+
+
+def _has_files(folder: Path) -> bool:
+    return any(path.is_file() for path in folder.rglob("*"))
+
+
+def _report_keys(logger: logging.Logger, settings: Settings) -> None:
+    if settings.anthropic_api_key is None:
+        logger.warning("Anthropic key: not available")
+    else:
+        logger.info("Anthropic key: available")
+    if settings.typesafe_api_key is None:
+        logger.warning("Jev key: not available")
+    else:
+        logger.info("Jev key: available")
+
+
+def _render_csv() -> str:
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="\n").writerow(HEADER)
+    return buffer.getvalue()
+
+
+def main(
+    argv: Sequence[str],
+    env: Mapping[str, str],
+    stdout: TextIO,
+    stderr: TextIO,
+    cwd: Path,
+) -> int:
+    parser = _build_parser()
+    if any(argument in ("-h", "--help") for argument in argv):
+        stdout.write(parser.format_help())
+        return 0
+    try:
+        args = parser.parse_args(list(argv))
+    except _UsageError as error:
+        stderr.write(f"{error}\n")
+        return 2
+    stopwatch = Stopwatch()
+    logger = _make_logger(stderr)
+    try:
+        _check_inputs(cwd, args.objectives, args.dataroom, args.output)
+        settings = load_settings(env, cwd)
+    except (_InputError, SettingsError) as error:
+        stderr.write(f"error: {error}\n")
+        return 1
+    logger.info("start")
+    for warning in settings.warnings:
+        logger.warning(warning)
+    _report_keys(logger, settings)
+    if not _has_files(cwd / args.dataroom):
+        logger.warning("data room has no files: %s", args.dataroom)
+    try:
+        _write_atomically(cwd / args.output, _render_csv())
+    except OSError as error:
+        stderr.write(f"error: cannot write {args.output}: {error.strerror or error}\n")
+        return 1
+    logger.info("done")
+    logger.info(stopwatch.elapsed_line())
+    return 0
