@@ -22,8 +22,8 @@ Greenfield repository: process files only, no Python code. The machine has Pytho
 **Layout: flat package `esgcheck/` at the repository root, tests in `tests/`.**
 Why: `python -m esgcheck` works from the repository root with no install step beyond the dependencies, which is what the reviewers will do. Alternative: `src/` layout, which prevents accidental imports from the working folder but needs an editable install before the one-line command works.
 
-**Python `>=3.12,<3.14`, development on 3.13 via `uv`.**
-Why: PyMuPDF and `onnxruntime` (needed by the optional second OCR in stage 1) may not have wheels for 3.14 yet. Stage 1 verifies this; the pin is relaxed then if possible. Alternative: 3.14 now, which risks a blocked install later.
+**Python `>=3.12,<3.15`, development on 3.13 via `uv`.**
+Why: task 6.2 checked that PyMuPDF, `rapidocr-onnxruntime`, `onnxruntime`, `openpyxl` and `anthropic` install on 3.13 and 3.14, and the full `make check` passes on 3.14, so reviewers with a system Python 3.14 are not blocked. 3.12 is the oldest supported version (not run here). Alternative: keep `<3.14`, which was a precaution against missing wheels that did not materialise.
 
 **Dependency files: `pyproject.toml` only**, with runtime dependencies and a `dev` extra; `uv.lock` is committed for reproducible installs, and the README also gives the plain `pip install -e ".[dev]"` form.
 Why: one source of truth. Alternative: a separate `requirements.txt`, which duplicates versions.
@@ -52,7 +52,7 @@ Seams relied on (see `CLAUDE.md`): CSV writing and error handling (CLI `main`), 
 
 ## Risks / Trade-offs
 
-- [Python 3.12/3.13 not installed on the reviewer's machine] → README gives the `uv` command that installs it; the pin is stated once in `pyproject.toml`.
+- [Python 3.12–3.14 not installed on the reviewer's machine] → README gives the `uv` command that installs it; the pin is stated once in `pyproject.toml`.
 - [`.env` in the working folder surprises users who run from another folder] → documented in the README; the log states whether a `.env` was read, without values.
 - [Thresholds get tuned in later stages but defaults live here] → later changes modify the `runtime-settings` spec with a MODIFIED requirement instead of editing code only.
 - [`jev-1.14.0` is new and the docs give it no stable label] → pinned on purpose, never an alias (aliases move without a code change). Stage 9 compares it once with `jev-1.13.0` on the same questions; switching is a settings change.

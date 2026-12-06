@@ -6,7 +6,7 @@
 
 ## Install
 
-Python 3.12 or 3.13 is required.
+Python 3.12, 3.13 or 3.14 is required.
 
 With [uv](https://docs.astral.sh/uv/) (recommended):
 
