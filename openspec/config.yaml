@@ -1,0 +1,38 @@
+schema: spec-driven
+
+context: |
+  `esgcheck` is a Python CLI: `python -m esgcheck <objectives.md> <dataroom/> <output.csv>`.
+  It checks a company's data room against sustainability objectives and writes one CSV row
+  per objective and year with a status (met / not met / needs review), proving documents,
+  a confidence and a reason. It must work on objectives it has not seen.
+
+  Constraints that cannot be inferred from the code:
+  - Plain code decides everything code can decide (text extraction, quote verification,
+    arithmetic, thresholds, final status rules, confidence). Claude Sonnet 5.5 does the text
+    work. Jev (TypeSafe) is an independent yes/no check over original document text.
+  - No logic tied to an objective number or to a specific document. Thresholds, model IDs
+    and the Jev version live in settings.
+  - Dependencies come from pip only (no system packages).
+  - Specs, designs, tasks and tests must contain no text from the data room or the task
+    files and no expected answers. Use synthetic examples only.
+  - Each change corresponds to one stage of the project plan. Tasks are grouped; each group
+    is a unit of work that goes through TDD, code review and manual testing.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name the "done when" criterion of the stage this change implements.
+  specs:
+    - Write scenarios as Given/When/Then with synthetic inputs and literal expected values.
+    - Cover the negative cases (broken input, missing file, missing key) that a manual tester should try.
+  design:
+    - For each component, say whether it is plain code, Sonnet or Jev, and why.
+    - Name the test seams the change relies on.
+  tasks:
+    - Group tasks into numbered groups of related work; one group is one review and test cycle.
+    - Within a group, order tasks so each starts with a failing test.
+
+operations:
+  apply:
+    guidance:
+      - Use the project's review and testing loop from CLAUDE.md after each task group.
