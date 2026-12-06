@@ -88,9 +88,13 @@ The unreadable set is the union of:
 - `ExtractionReport.errors`;
 - documents in which no unit has recognised text.
 
-Their relative paths go into one batched request. The model returns a guessed subject entity and topics for each path. These subjects take part in company identification like any other names.
+Their relative paths go into batched requests (split so that each one fits `catalogue_max_input_chars`). The model returns a guessed subject entity and topics for each path, from the name alone.
 
-Relevance is `possible` unless the company marking of the card is `other`. A document with only some pages unrecognised gets one normal card, with the basis `text` and the list of unrecognised page addresses, so stage 7 can still see what was not read. Without a key, a file-name card has an unknown subject and relevance `possible`.
+The guesses do **not** go into the company request: a file name is a weak witness, and counting it would skew the group. The company is identified from the cards made from document text only. After that, code marks the file-name cards:
+- a guessed subject is compared with the group by a soft rule, because a file name rarely has the legal form: the legal forms (`NV`, `BV`, `AG`, `Ltd`, `GmbH`, `SA` and similar) are dropped, and the guess matches when its words are the first words of a member, or when it starts with the words of the group name; a guess made only of a legal form is no guess;
+- a card is `other` only when it has a guessed subject and none matches; with no guess it is `unknown`.
+
+Relevance is `possible` unless the card is `other`. A wrong `not_relevant` would hide a file that may hold the proof, so the soft rule leans towards `own`. A document with only some pages unrecognised gets one normal card, with the basis `text` and the list of unrecognised page addresses, so stage 7 can still see what was not read. Without a key, a file-name card has an unknown subject and relevance `possible`.
 
 ### D7. Perimeter model and the quote check
 

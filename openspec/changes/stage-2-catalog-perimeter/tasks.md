@@ -31,10 +31,10 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 5. Company identification and unreadable files
 
-- [ ] 5.1 Write the prompts `catalogue_company_v1.md` and `catalogue_file_name_v1.md` with their schemas. Verify that both load and are accepted by the settings check.
-- [ ] 5.2 Test first, then code: the company request over the distinct names with document counts; marking `own`/`other`/`unknown` with names compared after normalising case and white space; members that were never sent are dropped with a warning; a failed request leaves every card `unknown`. Verify "Holding and operating company", "Document about the company and a customer", "Member name not among the subjects" and "Company request fails".
-- [ ] 5.3 Test first, then code: file-name cards for unsupported files, files with read errors and documents without any recognised text, from one batched request; their subjects take part in company identification; relevance is `not_relevant` only for `other`. Verify "Unsupported file", "Unreadable report of another company" and "Scan without a key".
-- [ ] 5.4 Test first, then code: the `catalogue:` report line, and the cache on a second run. Verify "Report line" and "Second run from the cache".
+- [x] 5.1 Write the prompts `catalogue_company_v1.md` and `catalogue_file_name_v1.md` with their schemas. Verify that both load and are accepted by the settings check.
+- [x] 5.2 Test first, then code: the company request over the distinct subject names of the text cards with their document counts; no request when there are no subjects; marking `own`/`other`/`unknown` with names compared after normalising case and white space; members that were never sent are dropped with a warning; an answer without members or a failed request leaves every card `unknown`. Verify "Holding and operating company", "Document about the company and a customer", "Names compared without case and spacing", "Member name not among the subjects", "Company request fails", "The answer names no member" and "No subject entities at all".
+- [x] 5.3 Test first, then code: file-name cards for unsupported files, files with read errors and documents without any recognised text, from batched requests that each fit `catalogue_max_input_chars`; the guessed subjects do not go into the company request; they are marked with the soft rule (legal forms dropped, leading words of a member name, or the group name); relevance is `not_relevant` only for a guess that matches nothing. Verify "Unsupported file", "Unreadable report of another company", "Unreadable file of the company with a short name", "Unreadable file with no guess" and "Scan without a key".
+- [x] 5.4 Test first, then code: the `catalogue:` report line, and the cache on a second run. Verify "Report line" and "Second run from the cache".
 
 ## 6. Perimeter
 

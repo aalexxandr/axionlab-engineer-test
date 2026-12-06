@@ -103,9 +103,34 @@ The system SHALL NOT send a request for one card with more text than the setting
 - **AND** the card has the flag `truncated`
 
 ### Requirement: The data room's company is identified
-After the cards are made, the system SHALL send one request with every distinct subject entity name and its number of documents. The answer gives the name of the data room's company group and the entity names that belong to it. Code SHALL then mark each card `own`, `other` or `unknown`.
-- `own`: at least one subject entity is a member of the group.
-- `other`: there are subject entities and none is a member.
+After the cards are made from document text, the system SHALL send one request with every distinct subject entity name of those cards and its number of documents. The answer gives the name of the data room's company group and the entity names that belong to it.
+
+#### Scenario: Member name not among the subjects
+- **GIVEN** a company answer that lists a member `Invented Co`, which is not one of the names sent
+- **WHEN** the data room is catalogued
+- **THEN** `Invented Co` is ignored and the log has a `warning:` line naming it
+
+#### Scenario: Company request fails
+- **GIVEN** a model that answers the cards but fails the company request with HTTP 500 on every attempt
+- **WHEN** the data room is catalogued
+- **THEN** every card's company is `unknown`
+- **AND** the log has a `warning:` line saying the company could not be identified
+
+#### Scenario: The answer names no member
+- **GIVEN** a company answer with an empty list of members
+- **WHEN** the data room is catalogued
+- **THEN** every card's company is `unknown`, not `other`
+- **AND** the log has a `warning:` line saying the company could not be identified
+
+#### Scenario: No subject entities at all
+- **GIVEN** cards none of which has a subject entity
+- **WHEN** the data room is catalogued
+- **THEN** no company request is sent and every card's company is `unknown`
+
+### Requirement: Cards are marked own, other or unknown
+The system SHALL mark each card from the group in code:
+- `own`: at least one subject entity is a member of the group;
+- `other`: there are subject entities and none is a member;
 - `unknown`: the card has no subject entities, or is unavailable.
 
 #### Scenario: Holding and operating company
@@ -123,16 +148,10 @@ After the cards are made, the system SHALL send one request with every distinct 
 - **WHEN** the data room is catalogued
 - **THEN** the card is `own`
 
-#### Scenario: Member name not among the subjects
-- **GIVEN** a company answer that lists a member `Invented Co`, which is not one of the names sent
+#### Scenario: Names compared without case and spacing
+- **GIVEN** the member `Brimlow NV` and a card with the subject entity `BRIMLOW  nv`
 - **WHEN** the data room is catalogued
-- **THEN** `Invented Co` is ignored and the log has a `warning:` line naming it
-
-#### Scenario: Company request fails
-- **GIVEN** a model that answers the cards but fails the company request with HTTP 500 on every attempt
-- **WHEN** the data room is catalogued
-- **THEN** every card's company is `unknown`
-- **AND** the log has a `warning:` line saying the company could not be identified
+- **THEN** the card is `own`
 
 ### Requirement: Cards for unreadable files
 The system SHALL give a card with the basis `file_name`, built from the relative path only, to:
@@ -141,19 +160,11 @@ The system SHALL give a card with the basis `file_name`, built from the relative
 - every document without any recognised text.
 
 A document with some unrecognised scanned pages SHALL get its normal card, listing the addresses of those pages.
-- Relevance `possible` is the default.
-- Relevance `not_relevant` only when the company step marks the card's subject entities `other`.
 
 #### Scenario: Unsupported file
 - **GIVEN** a data room with `notes/minutes 2025.docx`
 - **WHEN** the data room is catalogued
 - **THEN** there is a card for `notes/minutes 2025.docx` with the basis `file_name` and the relevance `possible`
-
-#### Scenario: Unreadable report of another company
-- **GIVEN** a broken file `Ostrava_Paints_Report_2025.pdf`
-- **AND** a recorded answer for its name with subject entity `Ostrava Paints AG`, which the company step marks `other`
-- **WHEN** the data room is catalogued
-- **THEN** its card has the relevance `not_relevant` and the company `other`
 
 #### Scenario: Partly recognised scan
 - **GIVEN** a PDF whose `page 1` was transcribed and whose `page 2` has the flag `not_recognized`
@@ -164,6 +175,26 @@ A document with some unrecognised scanned pages SHALL get its normal card, listi
 - **GIVEN** no Anthropic key and a PDF whose only page is an image
 - **WHEN** the data room is catalogued
 - **THEN** its card has the basis `file_name` and the relevance `possible`
+
+### Requirement: Relevance of an unreadable file
+A card with the basis `file_name` SHALL have the relevance `possible`, except when it has a guessed subject entity and the company step marks it `other`; then it SHALL have `not_relevant`. A guess SHALL be compared with the group without legal forms: it matches when it is a leading part of a member name or when it starts with the group name. A guess made only of a legal form SHALL count as no guess.
+
+#### Scenario: Unreadable report of another company
+- **GIVEN** a broken file `Ostrava_Paints_Report_2025.pdf`
+- **AND** a recorded answer for its name with subject entity `Ostrava Paints AG`, which the company step marks `other`
+- **WHEN** the data room is catalogued
+- **THEN** its card has the relevance `not_relevant` and the company `other`
+
+#### Scenario: Unreadable file of the company with a short name
+- **GIVEN** the group `Brimlow` with the member `Brimlow NV`
+- **AND** an unsupported file `Brimlow_waste_2025.docx` whose recorded guess is the subject `Brimlow`
+- **WHEN** the data room is catalogued
+- **THEN** its card has the company `own` and the relevance `possible`
+
+#### Scenario: Unreadable file with no guess
+- **GIVEN** an unsupported file `scan0017.tif` whose recorded guess has no subject entity
+- **WHEN** the data room is catalogued
+- **THEN** its card has the company `unknown` and the relevance `possible`
 
 ### Requirement: Catalogue without a key
 Without an Anthropic key, the system SHALL send no request and SHALL still give every document a card with the status `code_only`. The card holds the path, the outline, reliability `unknown` and company `unknown`. One `warning:` line SHALL say that the catalogue has no model data.

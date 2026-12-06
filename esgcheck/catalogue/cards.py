@@ -12,7 +12,7 @@ from esgcheck.model.prompts import Prompt, load_prompt
 from esgcheck.settings import Settings
 
 
-def _texts(value: object) -> tuple[str, ...]:
+def clean_texts(value: object) -> tuple[str, ...]:
     """Stripped texts of a list, without empty ones and repeats (the first spelling is kept)."""
     result: list[str] = []
     seen: set[str] = set()
@@ -24,8 +24,8 @@ def _texts(value: object) -> tuple[str, ...]:
     return tuple(result)
 
 
-def _lower(value: object) -> tuple[str, ...]:
-    return _texts([str(item).lower() for item in value] if isinstance(value, list) else [])
+def clean_lower(value: object) -> tuple[str, ...]:
+    return clean_texts([str(item).lower() for item in value] if isinstance(value, list) else [])
 
 
 def _sections(document: Document, value: object, logger: logging.Logger) -> tuple[Section, ...]:
@@ -53,15 +53,15 @@ def _card(document: Document, answer: JsonAnswer, truncated: bool, logger: loggi
     return Card(
         path=document.path,
         status="ok",
-        subject_entities=_texts(value["subject_entities"]),
+        subject_entities=clean_texts(value["subject_entities"]),
         issuer=(str(value["issuer"]).strip() or None) if value["issuer"] is not None else None,
         reliability=str(value["reliability"]),
         document_date=value["document_date"],
         period_start=value["period_start"],
         period_end=value["period_end"],
-        languages=_lower(value["languages"]),
+        languages=clean_lower(value["languages"]),
         summary=str(value["summary"]).strip(),
-        topics=_lower(value["topics"]),
+        topics=clean_lower(value["topics"]),
         describes_structure=bool(value["describes_structure"]),
         sections=_sections(document, value["sections"], logger),
         outline=build_outline(document),

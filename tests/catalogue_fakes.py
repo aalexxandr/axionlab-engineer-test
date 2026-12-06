@@ -51,8 +51,8 @@ def settings_for(tmp_path: Path, *, key: str | None = "test-key-123", **override
 class PerDocumentTransport:
     """Answers each request from a script kept per document path (read from the request text).
 
-    `script` maps a path to its answers in order; the last answer repeats. A request whose text
-    has no `Document:` line (the company request) uses the key `""`.
+    `script` maps a path to its answers in order; the last answer repeats. The company request
+    uses the key `COMPANY` and the unreadable-file request the key `FILE_NAMES`.
     """
 
     script: dict[str, list[str | Exception]]
@@ -60,15 +60,31 @@ class PerDocumentTransport:
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def send(self, request: Request) -> str:
-        match = re.search(r"^Document: (.*)$", request.input_text, re.MULTILINE)
-        path = match.group(1) if match else ""
+        key = _route(request)
         with self.lock:
             self.requests.append(request)
-            answers = self.script[path]
+            answers = self.script[key]
             item = answers.pop(0) if len(answers) > 1 else answers[0]
         if isinstance(item, Exception):
             raise item
         return item
+
+    def requests_to(self, key: str) -> list[Request]:
+        return [request for request in self.requests if _route(request) == key]
+
+
+COMPANY = "__company__"
+FILE_NAMES = "__file_names__"
+
+
+def _route(request: Request) -> str:
+    """The script key of a request: a document path, or one of the two batch keys."""
+    if request.prompt.version.startswith("catalogue_company"):
+        return COMPANY
+    if request.prompt.version.startswith("catalogue_file_name"):
+        return FILE_NAMES
+    match = re.search(r"^Document: (.*)$", request.input_text, re.MULTILINE)
+    return match.group(1) if match else ""
 
 
 def make_model(
