@@ -2,12 +2,14 @@ import logging
 from pathlib import Path
 
 import pytest
+from fakes import ScriptedTransport, capture_logger, model_client
 from openpyxl import Workbook
 from pdfs import write_pdf
 from xlsx import save
 
 from esgcheck.extract import extract_dataroom
-from esgcheck.settings import Settings
+from esgcheck.model.prompts import Prompt
+from esgcheck.settings import Secret, Settings
 
 LOGGER = "test-report"
 
@@ -116,3 +118,44 @@ def test_summary_counts_workbooks_and_their_rows_are_not_pages(
     assert "pdf 1" in line
     assert "xlsx 1" in line
     assert "pages 1" in line
+
+
+def test_summary_line_has_zero_model_counts_without_a_model(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    write_pdf(tmp_path / "a.pdf", ["Alpha 100"])
+
+    [(_, line)] = [record for record in run(tmp_path, caplog) if record[0] == "INFO"]
+
+    assert line.endswith("| calls 0 | cached 0")
+
+
+def test_summary_line_counts_model_calls_and_cached_answers(tmp_path: Path) -> None:
+    logger, handler = capture_logger("test-report-model")
+    settings = Settings(cache_dir=tmp_path / "cache", anthropic_api_key=Secret("test-key-123"))
+    client = model_client(settings, ScriptedTransport(["one", "two"]), logger)
+    prompt = Prompt("p1", "x")
+    client.transcribe_image(b"a", prompt)
+    client.transcribe_image(b"b", prompt)
+    client.transcribe_image(b"a", prompt)
+    write_pdf(tmp_path / "room" / "a.pdf", ["Alpha 100"])
+
+    result = extract_dataroom(tmp_path / "room", settings, logger, client)
+
+    assert result.report.model_calls == 2
+    assert result.report.model_cached == 1
+    assert "| calls 2 | cached 1" in result.report.summary_line()
+    assert "extraction: files 1" in handler.lines[-1]
+
+
+def test_each_unsupported_file_gets_one_warning_with_its_path(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    (tmp_path / "old.xls").write_bytes(b"x")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "doc.docx").write_bytes(b"x")
+    write_pdf(tmp_path / "a.pdf", ["Alpha 100"])
+
+    warnings = [message for level, message in run(tmp_path, caplog) if level == "WARNING"]
+
+    assert warnings == ["old.xls: unsupported file type", "sub/doc.docx: unsupported file type"]

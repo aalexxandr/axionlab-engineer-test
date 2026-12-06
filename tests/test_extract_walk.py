@@ -91,3 +91,23 @@ def test_a_dot_folder_above_the_data_room_does_not_hide_its_files(tmp_path: Path
     write_pdf(room / "a.pdf", ["one"])
 
     assert [document.path for document in extract(room).documents] == ["a.pdf"]
+
+
+def test_symlinks_to_files_are_read_but_links_to_folders_and_broken_links_are_not(
+    tmp_path: Path,
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "far.csv").write_text("x;y\n1;2\n", encoding="utf-8")
+    (outside / "real.csv").write_text("a;b\n3;4\n", encoding="utf-8")
+    room = tmp_path / "room"
+    room.mkdir()
+    (room / "linked.csv").symlink_to(outside / "real.csv")
+    (room / "folder_link").symlink_to(outside, target_is_directory=True)
+    (room / "broken.csv").symlink_to(outside / "missing.csv")
+
+    result = extract_dataroom(room, Settings(), logging.getLogger("test-walk"))
+
+    assert [document.path for document in result.documents] == ["linked.csv"]
+    assert result.report.errors == ()
+    assert result.report.unsupported == ()

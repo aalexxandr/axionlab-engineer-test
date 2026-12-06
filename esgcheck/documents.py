@@ -14,6 +14,8 @@ FORMULA_RECOMPUTED = "formula_recomputed"
 FORMULA_UNRESOLVED = "formula_unresolved"
 REPAIRED = "repaired"
 
+NO_KEY = "no Anthropic API key"
+
 
 @dataclass(frozen=True)
 class Unit:
@@ -24,6 +26,7 @@ class Unit:
     source: Source
     business_id: str | None = None
     flags: frozenset[str] = frozenset()
+    note: str = ""  # why a scanned page was not recognised
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,8 @@ class ExtractionReport:
     documents: tuple[Document, ...] = ()
     unsupported: tuple[str, ...] = ()
     errors: tuple[FileError, ...] = ()
+    model_calls: int = 0
+    model_cached: int = 0
 
     def _count(self, kind: Kind) -> int:
         return sum(document.kind == kind for document in self.documents)
@@ -65,6 +70,16 @@ class ExtractionReport:
         return sum(NOT_RECOGNIZED in unit.flags for unit in self._units())
 
     @property
+    def page_errors(self) -> tuple[FileError, ...]:
+        """Scanned pages that failed for a reason other than a missing key, in file order."""
+        return tuple(
+            FileError(document.path, f"{unit.address}: {unit.note}")
+            for document in self.documents
+            for unit in document.units
+            if NOT_RECOGNIZED in unit.flags and unit.note and unit.note != NO_KEY
+        )
+
+    @property
     def files(self) -> int:
         return len(self.documents) + len(self.unsupported) + len(self.errors)
 
@@ -74,7 +89,7 @@ class ExtractionReport:
             f"xlsx {self._count('xlsx')} csv {self._count('csv')} | pages {self.pages} | "
             f"scanned {self.scanned} (recognised {self.scanned - self.not_recognised}, "
             f"not recognised {self.not_recognised}) | unsupported {len(self.unsupported)} | "
-            f"errors {len(self.errors)}"
+            f"errors {len(self.errors)} | calls {self.model_calls} | cached {self.model_cached}"
         )
 
 

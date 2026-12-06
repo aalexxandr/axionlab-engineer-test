@@ -1,0 +1,67 @@
+"""The live transport over the `anthropic` SDK."""
+
+import base64
+
+import anthropic
+from anthropic.types import Base64ImageSourceParam, ImageBlockParam, MessageParam, TextBlockParam
+
+from esgcheck.model.client import KeyRejectedError, ModelError, Request, RetryableError
+from esgcheck.settings import Secret
+
+_REJECTED = (401, 403)
+_NOT_FOUND = 404
+_RETRYABLE_STATUS = 429  # and every 5xx, 529 (overloaded) included
+
+
+class AnthropicTransport:
+    """Sends one image and prompt as one request; maps the SDK's errors to ours.
+
+    The SDK's own retries are switched off (`max_retries=0` is exactly one attempt), so the
+    rule in `ModelClient` is the only retry rule. Messages never include the key or the
+    response body.
+    """
+
+    def __init__(self, sdk: anthropic.Anthropic) -> None:
+        self._sdk = sdk
+
+    @classmethod
+    def live(cls, api_key: Secret, timeout_seconds: float) -> "AnthropicTransport":
+        return cls(
+            anthropic.Anthropic(
+                api_key=api_key.value, max_retries=0, timeout=float(timeout_seconds)
+            )
+        )
+
+    def send(self, request: Request) -> str:
+        image = ImageBlockParam(
+            type="image",
+            source=Base64ImageSourceParam(
+                type="base64",
+                media_type="image/png",
+                data=base64.b64encode(request.image_png).decode("ascii"),
+            ),
+        )
+        prompt = TextBlockParam(type="text", text=request.prompt.text)
+        message: MessageParam = {"role": "user", "content": [image, prompt]}
+        try:
+            response = self._sdk.messages.create(
+                model=request.model,
+                max_tokens=request.max_tokens,
+                messages=[message],
+            )
+        except anthropic.APIStatusError as error:
+            status = error.status_code
+            if status in _REJECTED:
+                raise KeyRejectedError(f"HTTP {status}") from None
+            if status == _RETRYABLE_STATUS or status >= 500:
+                raise RetryableError(f"HTTP {status}") from None
+            if status == _NOT_FOUND:
+                raise ModelError("request failed (HTTP 404: model or endpoint not found)") from None
+            raise ModelError(f"request failed (HTTP {status})") from None
+        except anthropic.APITimeoutError:
+            raise RetryableError("the request timed out") from None
+        except anthropic.APIConnectionError as error:  # also the timeout
+            raise RetryableError(f"connection failed ({type(error).__name__})") from None
+        if response.stop_reason == "max_tokens":
+            raise ModelError("the answer was cut off by the token limit")
+        return "\n".join(block.text for block in response.content if block.type == "text")

@@ -1,0 +1,199 @@
+import base64
+import logging
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import anthropic
+import httpx2
+import pytest
+from fakes import Sleeps
+
+from esgcheck.model import build_client
+from esgcheck.model.anthropic_transport import AnthropicTransport
+from esgcheck.model.client import (
+    Answer,
+    KeyRejectedError,
+    ModelError,
+    Request,
+    RetryableError,
+    Unavailable,
+)
+from esgcheck.model.prompts import Prompt
+from esgcheck.settings import Secret, Settings
+
+REQUEST = Request("claude-test-model", Prompt("p1", "Read it."), b"\x89PNG-bytes", 777)
+
+
+def status_error(code: int) -> anthropic.APIStatusError:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx2.Response(code, request=request, json={"error": {"message": "x"}})
+    return anthropic.APIStatusError("failed", response=response, body=None)
+
+
+@dataclass
+class Block:
+    type: str
+    text: str = ""
+
+
+@dataclass
+class Response:
+    content: list[Block]
+    stop_reason: str = "end_turn"
+
+
+@dataclass
+class FakeMessages:
+    outcome: Response | Exception
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def create(self, **kwargs: Any) -> Response:
+        self.calls.append(kwargs)
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+@dataclass
+class FakeSdk:
+    messages: FakeMessages
+
+
+def transport_for(outcome: Response | Exception) -> tuple[AnthropicTransport, FakeMessages]:
+    messages = FakeMessages(outcome)
+    return AnthropicTransport(FakeSdk(messages)), messages  # type: ignore[arg-type]
+
+
+def test_the_request_is_an_image_block_then_the_prompt_text() -> None:
+    transport, messages = transport_for(Response([Block("text", "page text")]))
+
+    text = transport.send(REQUEST)
+
+    assert text == "page text"
+    [call] = messages.calls
+    assert call["model"] == "claude-test-model"
+    assert call["max_tokens"] == 777
+    [message] = call["messages"]
+    assert message["role"] == "user"
+    image, prompt = message["content"]
+    assert image == {
+        "type": "image",
+        "source": {
+            "type": "base64",
+            "media_type": "image/png",
+            "data": base64.b64encode(b"\x89PNG-bytes").decode("ascii"),
+        },
+    }
+    assert prompt == {"type": "text", "text": "Read it."}
+
+
+def test_text_blocks_are_joined_and_other_blocks_ignored() -> None:
+    transport, _ = transport_for(
+        Response([Block("text", "one"), Block("thinking", "hmm"), Block("text", "two")])
+    )
+
+    assert transport.send(REQUEST) == "one\ntwo"
+
+
+def test_an_answer_cut_off_by_the_token_limit_is_an_error() -> None:
+    transport, _ = transport_for(Response([Block("text", "half a pa")], stop_reason="max_tokens"))
+
+    with pytest.raises(ModelError, match="cut off"):
+        transport.send(REQUEST)
+
+
+@pytest.mark.parametrize("code", [401, 403])
+def test_401_and_403_mean_a_rejected_key(code: int) -> None:
+    transport, _ = transport_for(status_error(code))
+
+    with pytest.raises(KeyRejectedError):
+        transport.send(REQUEST)
+
+
+@pytest.mark.parametrize("code", [429, 500, 502, 503, 529])
+def test_429_529_and_5xx_are_retryable(code: int) -> None:
+    transport, _ = transport_for(status_error(code))
+
+    with pytest.raises(RetryableError, match=str(code)):
+        transport.send(REQUEST)
+
+
+@pytest.mark.parametrize("code", [400, 404, 413, 422])
+def test_other_statuses_are_plain_errors(code: int) -> None:
+    transport, _ = transport_for(status_error(code))
+
+    with pytest.raises(ModelError, match=str(code)) as caught:
+        transport.send(REQUEST)
+
+    assert not isinstance(caught.value, RetryableError | KeyRejectedError)
+
+
+def test_connection_errors_and_timeouts_are_retryable() -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    for error in (
+        anthropic.APIConnectionError(request=request),
+        anthropic.APITimeoutError(request=request),
+    ):
+        transport, _ = transport_for(error)
+
+        with pytest.raises(RetryableError):
+            transport.send(REQUEST)
+
+
+def test_the_error_text_never_holds_the_key_or_the_response_body() -> None:
+    transport, _ = transport_for(status_error(400))
+
+    with pytest.raises(ModelError) as caught:
+        transport.send(REQUEST)
+
+    assert str(caught.value) == "request failed (HTTP 400)"
+
+
+def test_the_live_client_switches_the_sdk_retries_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, Any] = {}
+
+    class Recorder:
+        def __init__(self, **kwargs: Any) -> None:
+            seen.update(kwargs)
+
+    monkeypatch.setattr(anthropic, "Anthropic", Recorder)
+
+    AnthropicTransport.live(Secret("test-key-123"), timeout_seconds=45)
+
+    assert seen == {"api_key": "test-key-123", "max_retries": 0, "timeout": 45.0}
+
+
+def test_build_client_without_a_key_is_unavailable(tmp_path: Path) -> None:
+    client = build_client(Settings(cache_dir=tmp_path), logging.getLogger("test-model"))
+
+    assert client.transcribe_image(b"png", Prompt("p1", "x")) == Unavailable("no Anthropic API key")
+
+
+def test_build_client_with_a_key_uses_the_given_transport(tmp_path: Path) -> None:
+    messages = FakeMessages(Response([Block("text", "hello")]))
+    settings = Settings(cache_dir=tmp_path, anthropic_api_key=Secret("test-key-123"))
+    transport = AnthropicTransport(FakeSdk(messages))  # type: ignore[arg-type]
+    client = build_client(
+        settings, logging.getLogger("test-model"), transport=transport, sleep=Sleeps()
+    )
+
+    result = client.transcribe_image(b"png", Prompt("p1", "x"))
+
+    assert result == Answer("hello", from_cache=False)
+    assert (tmp_path / "model").is_dir()
+
+
+def test_a_timeout_is_named_as_a_timeout() -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    transport, _ = transport_for(anthropic.APITimeoutError(request=request))
+
+    with pytest.raises(RetryableError, match="timed out"):
+        transport.send(REQUEST)
+
+
+def test_a_missing_model_is_named_in_the_error() -> None:
+    transport, _ = transport_for(status_error(404))
+
+    with pytest.raises(ModelError, match="HTTP 404.*not found"):
+        transport.send(REQUEST)

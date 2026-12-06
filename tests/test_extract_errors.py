@@ -76,13 +76,13 @@ def test_unexpected_exception_in_one_file_does_not_stop_the_run(
     original = pdf_module.extract_pdf
     calls: list[str] = []
 
-    def explode_on_first(data: bytes, settings: Settings) -> tuple[Unit, ...]:
+    def explode_on_first(data: bytes, settings: Settings, model: object) -> tuple[Unit, ...]:
         calls.append("called")
         if len(calls) == 1:
             raise RuntimeError("boom with secret text")
         return original(data, settings)
 
-    monkeypatch.setitem(extract_module._EXTRACTORS, ".pdf", ("pdf", explode_on_first))
+    monkeypatch.setattr(extract_module, "extract_pdf", explode_on_first)
 
     result = extract(tmp_path)
 
@@ -104,7 +104,7 @@ def test_an_error_from_the_pdf_library_while_reading_a_page_is_a_damaged_file(
 ) -> None:
     write_pdf(tmp_path / "a.pdf", ["Alpha 100"])
 
-    def fail(number: int, page: object, settings: Settings) -> Unit:
+    def fail(number: int, page: object, settings: Settings, model: object) -> Unit:
         raise pymupdf.mupdf.FzErrorFormat("broken page tree")
 
     monkeypatch.setattr(pdf_module, "_unit", fail)

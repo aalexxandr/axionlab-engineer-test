@@ -40,23 +40,23 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 6. Model-call layer
 
-- [ ] 6.1 Test first, then code: `ModelClient` over a fake transport sends the model ID from settings and the prompt from the versioned file; verify "Overridden model ID".
-- [ ] 6.2 Test first, then code: disk cache keyed by model ID, prompt version, prompt text and input bytes, atomic writes, damaged entry treated as a miss with a warning, failures and empty answers not cached; verify the four scenarios of "Answers are cached by content" and "Error then success".
-- [ ] 6.3 Test first, then code: retries on 429, 529, 5xx and connection errors with an injected sleep, no retry on 401/403 (`key rejected`), `model_max_retries` respected including `0`; verify "One overload then success" and "Rejected key".
-- [ ] 6.4 Test first, then code: no key means no request and an `Unavailable` result; call and cache counters; the key never in cache files or log; verify "No key", "Key not in the cache" and "Counts after a cached run".
-- [ ] 6.5 Implement the live transport over the `anthropic` SDK with its own retries switched off and errors mapped by HTTP status; verify with a unit test that fakes the SDK client (no network) that a 529 status becomes a retryable error and a 401 a rejected key.
+- [x] 6.1 Test first, then code: `ModelClient` over a fake transport sends the model ID from settings and the prompt from the versioned file; verify "Overridden model ID".
+- [x] 6.2 Test first, then code: disk cache keyed by model ID, prompt version, prompt text and input bytes, atomic writes, damaged entry treated as a miss with a warning, failures and empty answers not cached; verify the four scenarios of "Answers are cached by content" and "Error then success".
+- [x] 6.3 Test first, then code: retries on 429, 529, 5xx and connection errors with an injected sleep, no retry on 401/403 (`key rejected`), `model_max_retries` respected including `0`; verify "One overload then success" and "Rejected key".
+- [x] 6.4 Test first, then code: no key means no request and an `Unavailable` result; call and cache counters; the key never in cache files or log; verify "No key", "Key not in the cache" and "Counts after a cached run".
+- [x] 6.5 Implement the live transport over the `anthropic` SDK with its own retries switched off and errors mapped by HTTP status; verify with a unit test that fakes the SDK client (no network) that a 529 status becomes a retryable error and a 401 a rejected key.
 
 ## 7. Scanned pages
 
-- [ ] 7.1 Write the prompt `esgcheck/prompts/ocr_page_v1.md` with `prompt-engineering-patterns` (verbatim transcription, original language, numbers as printed, tables as ` | ` rows, `[illegible]`, no comments); verify the file loads through the prompt loader and the settings check accepts its version.
-- [ ] 7.2 Test first, then code: render scanned pages to PNG at `scan_dpi`, re-render smaller when the PNG exceeds the image size limit; verify with a synthetic image page that the PNG has the expected pixel size for the DPI and that a tiny limit triggers a smaller render.
-- [ ] 7.3 Test first, then code: transcription through `ModelClient` with recorded answers, unit source `ocr` and flag `numbers_unverified`; no key or failed call gives `not_recognized`, one `warning:` line with the number of unrecognised pages and a report error for failures; verify the three scenarios of "Scanned pages are transcribed by the model" and "Second run uses the cache" end to end with a temporary cache.
+- [x] 7.1 Write the prompt `esgcheck/prompts/ocr_page_v1.md` with `prompt-engineering-patterns` (verbatim transcription, original language, numbers as printed, tables as ` | ` rows, `[illegible]`, no comments); verify the file loads through the prompt loader and the settings check accepts its version.
+- [x] 7.2 Test first, then code: render scanned pages to PNG at `scan_dpi`, re-render smaller when the PNG exceeds the image size limit; verify with a synthetic image page that the PNG has the expected pixel size for the DPI and that a tiny limit triggers a smaller render.
+- [x] 7.3 Test first, then code: transcription through `ModelClient` with recorded answers, unit source `ocr` and flag `numbers_unverified`; no key or failed call gives `not_recognized`, one `warning:` line with the number of unrecognised pages and a report error for failures; verify the three scenarios of "Scanned pages are transcribed by the model" and "Second run uses the cache" end to end with a temporary cache.
 
 ## 8. CLI integration and the real data room
 
-- [ ] 8.1 Test first, then code: `main` extracts the data room with an injected transport, logs the report and still writes the header-only CSV; verify the three scenarios of "The run extracts the data room" and that every stage 0 CLI test still passes.
-- [ ] 8.2 Update the README (supported formats, what happens to scanned pages without a key, the new settings, the cache folder, the limitation on month-first numeric dates); verify every command in it still runs as written.
-- [ ] 8.3 Integration check, not a unit test (local data, never committed): run `python -m esgcheck objectives.md dataroom/ out.csv` on the real data room twice with an Anthropic key; verify the report shows 63 files, 0 errors and every scanned page recognised, that a unit of the data return workbook carries a business number such as `4.1.2`, and that the second run shows `calls 0`. Record page count, call count, time and cost in `plan.md`.
+- [x] 8.1 Test first, then code: `main` extracts the data room with an injected transport, logs the report and still writes the header-only CSV; verify the three scenarios of "The run extracts the data room" and that every stage 0 CLI test still passes.
+- [x] 8.2 Update the README (supported formats, what happens to scanned pages without a key, the new settings, the cache folder, the limitation on month-first numeric dates); verify every command in it still runs as written.
+- [x] 8.3 Integration check, not a unit test (local data, never committed): run `python -m esgcheck objectives.md dataroom/ out.csv` on the real data room twice with an Anthropic key; verify the report shows 63 files, 0 errors and every scanned page recognised, that a unit of the data return workbook carries a business number such as `4.1.2`, and that the second run shows `calls 0`. Record page count, call count, time and cost in `plan.md`.
 
 ## Workflow follow-up
 

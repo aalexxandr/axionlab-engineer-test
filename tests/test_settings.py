@@ -231,6 +231,10 @@ def test_extraction_defaults_without_any_override(tmp_path: Path) -> None:
     assert settings.scan_min_chars == 20
     assert settings.ocr_prompt_version == "ocr_page_v1"
     assert settings.model_max_retries == 3
+    assert settings.model_max_tokens == 8192
+    assert settings.model_timeout_seconds == 120
+    assert settings.scan_max_image_bytes == 7_000_000
+    assert settings.scan_max_edge == 8000
 
 
 @pytest.mark.parametrize("value", ["71", "601", "5000", "0", "-5", "sharp"])
@@ -279,3 +283,57 @@ def test_empty_ocr_prompt_version_keeps_the_default(tmp_path: Path) -> None:
     settings = load_settings({"ESGCHECK_OCR_PROMPT_VERSION": ""}, tmp_path)
 
     assert settings.ocr_prompt_version == "ocr_page_v1"
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ESGCHECK_MODEL_MAX_TOKENS", "255"),
+        ("ESGCHECK_MODEL_MAX_TOKENS", "64001"),
+        ("ESGCHECK_MODEL_MAX_TOKENS", "lots"),
+        ("ESGCHECK_MODEL_TIMEOUT_SECONDS", "4"),
+        ("ESGCHECK_MODEL_TIMEOUT_SECONDS", "3601"),
+        ("ESGCHECK_MODEL_TIMEOUT_SECONDS", "1.5"),
+    ],
+)
+def test_model_limits_outside_their_range_are_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+def test_model_limits_inside_their_range_are_accepted(tmp_path: Path) -> None:
+    settings = load_settings(
+        {"ESGCHECK_MODEL_MAX_TOKENS": "256", "ESGCHECK_MODEL_TIMEOUT_SECONDS": "3600"}, tmp_path
+    )
+
+    assert settings.model_max_tokens == 256
+    assert settings.model_timeout_seconds == 3600
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "9999"),
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "7500001"),
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "big"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "499"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "8001"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "1.5"),
+    ],
+)
+def test_image_limits_outside_their_range_are_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+def test_image_limits_inside_their_range_are_accepted(tmp_path: Path) -> None:
+    settings = load_settings(
+        {"ESGCHECK_SCAN_MAX_IMAGE_BYTES": "10000", "ESGCHECK_SCAN_MAX_EDGE": "500"}, tmp_path
+    )
+
+    assert settings.scan_max_image_bytes == 10000
+    assert settings.scan_max_edge == 500

@@ -1,10 +1,10 @@
-# Spec Delta
+# document-extraction Specification
 
 ## Purpose
 
 Turns every supported file of the data room into text units that carry a precise address (page, sheet row with business number, CSV row), so that later stages can cite and verify exactly where a fact comes from.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Every data room file is visited
 The system SHALL visit every file under the data room folder, including subfolders, and produce one document per file with its path relative to the data room and the SHA-256 hash of its bytes. Files whose name, or the name of a folder above them inside the data room, starts with `.`, and Office lock files whose name starts with `~$`, SHALL be skipped without a report entry.
@@ -89,8 +89,36 @@ The system SHALL render each scanned page to an image and have the model transcr
 #### Scenario: Model call fails
 - **GIVEN** an Anthropic key and a model that answers every request with an error
 - **WHEN** a scanned page is extracted
-- **THEN** the unit has the flag `not_recognized`
-- **AND** the report lists the file with the error
+- **THEN** the unit has the flag `not_recognized` and a note with the cause
+- **AND** the report lists the file and page with the cause (a page error, not a file error) and the log has a `warning:` line for it
+
+#### Scenario: Page without text
+- **GIVEN** a scanned page for which the model answers `[no text]`
+- **WHEN** the page is extracted
+- **THEN** the unit has empty text and the flag `blank`, and is not counted as not recognised
+
+#### Scenario: Page image too large
+- **GIVEN** a scanned page that cannot be rendered below `scan_max_image_bytes` at 72 dpi or more
+- **WHEN** the page is extracted
+- **THEN** no request is sent, the unit has the flag `not_recognized` and the cause says that the page image is too large
+
+### Requirement: Page images respect the API limits
+The system SHALL render a scanned page at `scan_dpi`, SHALL keep its longest side within `scan_max_edge` pixels, and SHALL render it again at 80 % of the resolution until the PNG is within `scan_max_image_bytes`, never going below 72 dpi.
+
+#### Scenario: Resolution
+- **GIVEN** an A4 scanned page and `scan_dpi` of `150`
+- **WHEN** it is rendered
+- **THEN** the image is about 1240 by 1754 pixels
+
+#### Scenario: Longest side limited
+- **GIVEN** `scan_max_edge` of `1000`
+- **WHEN** an A4 page is rendered at 200 dpi
+- **THEN** the longest side of the image is at most 1000 pixels
+
+#### Scenario: Image over the byte limit
+- **GIVEN** a page whose PNG at 200 dpi is larger than `scan_max_image_bytes`
+- **WHEN** it is rendered
+- **THEN** it is rendered again at a lower resolution until the PNG fits
 
 ### Requirement: Excel sheets row by row
 The system SHALL extract every sheet of an XLSX workbook, hidden sheets included, as one unit per non-empty row with address `<sheet>!<row>`, source `cell`, and text made of `<cell>: <value>` parts joined by ` | `. Units of a hidden sheet SHALL carry the flag `hidden_sheet`.
@@ -314,7 +342,7 @@ The system SHALL keep the text of a PDF that the PDF library had to repair in or
 - **THEN** the report lists it with the cause `damaged file`
 
 ### Requirement: Extraction report
-The system SHALL produce a report with the number of files by type, PDF pages, scanned pages, scanned pages recognised and not recognised, unsupported files and files with errors, and SHALL log it as one `info:` line at the end of extraction, plus one `warning:` line per file with an error.
+The system SHALL produce a report with the number of files by type, PDF pages, scanned pages, scanned pages recognised and not recognised, unsupported files and files with errors, and SHALL log it as one `info:` line at the end of extraction, plus one `warning:` line per file with an error and one per unsupported file, each naming the path.
 
 #### Scenario: Report line
 - **GIVEN** a data room with one two-page text PDF, one workbook and one CSV, and no errors

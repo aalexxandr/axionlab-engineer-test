@@ -1,8 +1,12 @@
 """Synthetic PDF files for tests, written with PyMuPDF."""
 
+import os
 from pathlib import Path
 
 import pymupdf
+
+from esgcheck.extract.render import render_page_png
+from esgcheck.settings import Settings
 
 
 def _document(pages: list[str | None]) -> pymupdf.Document:
@@ -72,3 +76,27 @@ def write_encrypted_pdf(path: Path, pages: list[str | None], password: str = "se
     )
     path.write_bytes(data)
     return path
+
+
+def write_noisy_scan_pdf(path: Path, pages: int = 1) -> Path:
+    """Pages that hold only a full-page grey image of random pixels (about 200 dpi on A4), so the
+    size of a rendered PNG grows with the resolution."""
+    document = pymupdf.open()
+    for _ in range(pages):
+        page = document.new_page()
+        pixmap = pymupdf.Pixmap(pymupdf.csGRAY, 1700, 2300, os.urandom(1700 * 2300), False)
+        page.insert_image(page.rect, pixmap=pixmap)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(document.tobytes())
+    return path
+
+
+def render_first_page(pdf: Path, settings: Settings) -> bytes | None:
+    """The first page of a PDF as the PNG that would be sent to the model."""
+    with pymupdf.open(pdf) as document:
+        return render_page_png(document[0], settings)
+
+
+def png_size(png: bytes) -> tuple[int, int]:
+    pixmap = pymupdf.Pixmap(png)
+    return pixmap.width, pixmap.height
