@@ -19,3 +19,7 @@ objectives.md
 
 # subagent review and test reports (may quote local data)
 .agent-reports/
+
+# python bytecode
+__pycache__/
+*.pyc
