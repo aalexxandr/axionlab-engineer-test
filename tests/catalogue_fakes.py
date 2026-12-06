@@ -74,6 +74,7 @@ class PerDocumentTransport:
 
 
 COMPANY = "__company__"
+PERIMETER = "__perimeter__"
 FILE_NAMES = "__file_names__"
 
 
@@ -83,6 +84,8 @@ def _route(request: Request) -> str:
         return COMPANY
     if request.prompt.version.startswith("catalogue_file_name"):
         return FILE_NAMES
+    if request.prompt.version.startswith("perimeter"):
+        return PERIMETER
     match = re.search(r"^Document: (.*)$", request.input_text, re.MULTILINE)
     return match.group(1) if match else ""
 

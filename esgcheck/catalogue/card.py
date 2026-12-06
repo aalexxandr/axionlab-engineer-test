@@ -59,7 +59,7 @@ _LISTS = ("subject_entities", "languages", "topics")
 _DATES = ("document_date", "period_start", "period_end")
 
 
-def _is_date(value: object) -> bool:
+def is_iso_date(value: object) -> bool:
     if not isinstance(value, str) or not _DATE.fullmatch(value):
         return False
     try:
@@ -89,10 +89,10 @@ def check_card(value: object) -> list[str]:
     if not isinstance(value["describes_structure"], bool):
         problems.append("`describes_structure` must be true or false")
     for name in _DATES:
-        if value[name] is not None and not _is_date(value[name]):
+        if value[name] is not None and not is_iso_date(value[name]):
             problems.append(f"`{name}` must be a real date written YYYY-MM-DD, or null")
     start, end = value["period_start"], value["period_end"]
-    if _is_date(start) and _is_date(end) and start > end:
+    if is_iso_date(start) and is_iso_date(end) and start > end:
         problems.append("`period_start` must not be after `period_end`")
     sections = value["sections"]
     if not isinstance(sections, list) or not all(

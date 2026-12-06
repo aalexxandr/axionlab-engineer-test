@@ -38,13 +38,21 @@ A missing start date SHALL mean control from before every year assessed; a missi
 - **WHEN** the perimeter is built
 - **THEN** the perimeter has `Kessel site` with control ending on `2024-05-14` by `sale`, sourced to `sale.pdf` `page 2`
 
+### Requirement: Control dates come from the event roles
+Each event SHALL have a role: `control_start`, `control_end` or `context`. Code SHALL derive the control dates from the kept events: the start is the earliest `control_start` date and the end the latest `control_end` date. When kept events of one role have different dates, the widest period SHALL be taken and a `warning:` line logged.
+
 #### Scenario: Closure of operations is not the end of control
 - **GIVEN** a recorded answer with two events for `Kessel site`:
-  - `closure` on `2023-11-30`, with a quote that says operations stopped;
-  - `sale` on `2024-05-14`
-- **AND** an end of control on `2024-05-14`
+  - `closure` on `2023-11-30` with the role `context`, with a quote that says operations stopped;
+  - `sale` on `2024-05-14` with the role `control_end`
 - **WHEN** the perimeter is built
 - **THEN** control of `Kessel site` ends on `2024-05-14` and both events are kept
+
+#### Scenario: Two end dates
+- **GIVEN** two kept `control_end` events for `Kessel site`, on `2024-03-01` and `2024-05-14`
+- **WHEN** the perimeter is built
+- **THEN** control of `Kessel site` ends on `2024-05-14`
+- **AND** the log has a `warning:` line naming `Kessel site`
 
 ### Requirement: Perimeter quotes are checked
 The system SHALL keep a perimeter event only when its quote is found in the cited unit of the cited document, after both texts are normalised: runs of white space become one space and letters become lower case. Dates and numbers inside the quote SHALL also match when written differently, through the value normal form. An event that fails the check SHALL be discarded and logged as a `warning:` line with the document and the address. An entity left without any event SHALL be dropped.
@@ -69,6 +77,27 @@ The system SHALL keep a perimeter event only when its quote is found in the cite
 - **GIVEN** a recorded event that cites `invented.pdf`, which is not in the data room
 - **WHEN** the perimeter is built
 - **THEN** the event is discarded with a `warning:` line
+
+### Requirement: The event date is in its source
+The system SHALL keep the date of an event only when it is among the dates of the quote, or else among the dates of the unit in which the quote was found, compared through the value normal form. Otherwise the event SHALL be kept with the role `context`, SHALL fix no control date, and a `warning:` line SHALL name the entity and the document.
+
+#### Scenario: Date written differently in the quote
+- **GIVEN** unit text `Closing date: 14.05.2024. The Kessel site was transferred to Varno BV.`
+- **AND** a `control_end` event on `2024-05-14` with that whole text as its quote
+- **WHEN** the perimeter is built
+- **THEN** control of `Kessel site` ends on `2024-05-14`
+
+#### Scenario: Date elsewhere in the cited unit
+- **GIVEN** unit text `Deed of 14 May 2024. The Kessel site was transferred to Varno BV.`
+- **AND** a `control_end` event on `2024-05-14` with the quote `The Kessel site was transferred to Varno BV.`
+- **WHEN** the perimeter is built
+- **THEN** control of `Kessel site` ends on `2024-05-14`
+
+#### Scenario: Date not in the source
+- **GIVEN** unit text `The Kessel site was transferred to Varno BV.`
+- **AND** a `control_end` event on `2024-05-14` with that text as its quote
+- **WHEN** the perimeter is built
+- **THEN** the event is kept with the role `context`, the end of control of `Kessel site` is unknown, and the log has a `warning:` line naming `Kessel site`
 
 ### Requirement: Declared boundary is kept apart
 The system SHALL record separately what the company declares as its reporting boundary. For each statement it keeps the entity or site, the years, `included` or `excluded`, the document, the address and a quote. Quotes SHALL be checked as for events. A declared boundary SHALL NOT change any control period.
@@ -122,7 +151,7 @@ Each discrepancy SHALL be logged as a `warning:` line that names the entity, the
 - **THEN** there is no discrepancy, and the log has an `info:` line saying that `Orvel depot` has no control events
 
 ### Requirement: Self-declared basis is flagged
-The system SHALL flag a control period `self_declared_basis` when every kept event behind it comes from documents whose card is `self_declared`. Such a period SHALL be kept.
+The system SHALL flag a control period `self_declared_basis` when every kept event behind it comes from documents whose card is `self_declared`. The events behind a period are the kept events that fix one of its dates; a period with no such event is judged on all its kept events. Such a period SHALL be kept.
 
 #### Scenario: Period only from a questionnaire
 - **GIVEN** a control period whose only event is quoted from a card marked `self_declared`
@@ -155,7 +184,7 @@ The system SHALL NOT send a perimeter request longer than the setting `perimeter
 The system SHALL log one `info:` line that starts with `perimeter:` and holds:
 - the number of entities and sites;
 - the number of declared statements;
-- the number of discarded events;
+- the number of discarded events and declared statements whose quote failed;
 - the number of discrepancies.
 
 #### Scenario: Report line

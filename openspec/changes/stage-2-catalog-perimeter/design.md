@@ -107,6 +107,16 @@ The quote check normalises white space and case, then looks for the quote:
 
 The check is deliberately strict; stage 5 brings the fuzzy matcher. If the quote that fixes a control date is discarded, that date becomes unknown. If no event is left, the entity is dropped.
 
+Each event has a role: `control_start`, `control_end` or `context` (a closure of operations, a signing before the closing, a renaming). The model does not give the control dates; code derives them from the kept events:
+- the start is the earliest kept `control_start` date, the end the latest kept `control_end` date, and `None` when there is none;
+- when several kept events of one role have different dates, the widest period is taken and a `warning:` is logged. A wider period can only add a discrepancy, never hide one.
+
+The date of a kept event must be in its source: among the dates of the quote, compared through the value normal form, or else among the dates of the unit where the quote was found (a date in the heading of a deed). If it is in neither, the event is kept as `context`: it fixes no control date, and a `warning:` is logged. A quote supports a date only when the date is really there.
+
+The flag `self_declared_basis` looks at the kept events that fix a control date; a `context` event from a primary record does not lift it, because it proves no date. Without any dated event, all kept events count.
+
+"Discarded" in the report counts both the events and the declared statements whose quote failed.
+
 ### D8. Per-year view and discrepancies
 
 Code holds the control intervals and offers `control_in_year(entity, year)`, which returns `(first_day, last_day)` or `None`. Declared statements are compared for each year they name; the rules are in the spec. Discrepancies are kept as records for stage 6 and the stage 8 journal, and are logged as warnings.
