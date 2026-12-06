@@ -1,7 +1,12 @@
 import logging
 from pathlib import Path
 
-from pdfs import write_caption_and_image_pdf, write_lines_pdf, write_pdf
+from pdfs import (
+    write_caption_and_image_pdf,
+    write_inline_image_pdf,
+    write_lines_pdf,
+    write_pdf,
+)
 
 from esgcheck.documents import BLANK, NOT_RECOGNIZED, Document
 from esgcheck.extract import extract_dataroom
@@ -103,3 +108,13 @@ def test_image_only_page_is_a_scan_even_when_the_threshold_is_zero(tmp_path: Pat
     [unit] = extract_one(tmp_path, Settings(scan_min_chars=0)).units
 
     assert unit.source == "ocr"
+
+
+def test_page_with_an_inline_image_only_is_a_scan(tmp_path: Path) -> None:
+    write_inline_image_pdf(tmp_path / "a.pdf")
+
+    [unit] = extract_one(tmp_path).units
+
+    assert unit.source == "ocr"
+    assert NOT_RECOGNIZED in unit.flags
+    assert BLANK not in unit.flags

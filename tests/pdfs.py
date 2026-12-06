@@ -40,6 +40,19 @@ def write_lines_pdf(path: Path, lines: list[tuple[int, str]]) -> Path:
     return path
 
 
+def write_inline_image_pdf(path: Path) -> Path:
+    """One page whose only content is an inline image (not listed among the page resources)."""
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((10, 10), " ")
+    document.update_stream(
+        page.get_contents()[0],
+        b"q 200 0 0 200 50 50 cm BI /W 2 /H 2 /CS /G /BPC 8 ID \x00\xff\xff\x00 EI Q",
+    )
+    path.write_bytes(document.tobytes())
+    return path
+
+
 def write_png_named_pdf(path: Path) -> Path:
     """A PNG image under a `.pdf` name."""
     pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 20, 20))

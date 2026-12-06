@@ -20,7 +20,7 @@ def _is_scan(text: str, has_image: bool, settings: Settings) -> bool:
 def _unit(number: int, page: pymupdf.Page, settings: Settings) -> Unit:
     address = f"page {number}"
     text = page.get_text("text", sort=True).strip()
-    if _is_scan(text, bool(page.get_images(full=True)), settings):
+    if _is_scan(text, bool(page.get_image_info()), settings):
         return Unit(address, "", "ocr", flags=frozenset({NOT_RECOGNIZED}))
     flags = frozenset() if text else frozenset({BLANK})
     return Unit(address, text, "text_layer", flags=flags)
