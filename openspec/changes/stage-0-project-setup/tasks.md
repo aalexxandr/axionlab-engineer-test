@@ -19,8 +19,8 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on a br
 
 ## 3. Logging
 
-- [ ] 3.1 Test first, then code: formatter renders `stage=extract objective=3 calls=2` from adapter fields and omits fields that are not set; verify with a captured log record.
-- [ ] 3.2 Test first, then code: a helper that measures elapsed seconds and returns a line containing `elapsed` and a number; verify using an injected clock, not real time.
+- [x] 3.1 Test first, then code: formatter renders `stage=extract objective=3 calls=2` from adapter fields and omits fields that are not set; verify with a captured log record.
+- [x] 3.2 Test first, then code: a helper that measures elapsed seconds and returns a line containing `elapsed` and a number; verify using an injected clock, not real time.
 
 ## 4. CLI entry point and CSV header
 
