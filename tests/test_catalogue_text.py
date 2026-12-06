@@ -1,7 +1,7 @@
 """The text of a document as it is sent to the model, and its shortening."""
 
 from esgcheck.catalogue.text import DocumentText, document_text
-from esgcheck.documents import HIDDEN_SHEET, Document, Unit
+from esgcheck.documents import HIDDEN_SHEET, NOT_RECOGNIZED, Document, Unit
 
 BIG = 10_000_000
 
@@ -173,3 +173,19 @@ def test_a_limit_smaller_than_the_header_still_gives_a_text_within_the_limit() -
 
     assert len(result.text) <= 20
     assert result.truncated is True
+
+
+def test_a_page_that_was_not_recognised_is_marked_so_in_the_text() -> None:
+    document = Document(
+        "scan.pdf",
+        "0" * 64,
+        "pdf",
+        (
+            Unit("page 1", "Certificate text", "ocr"),
+            Unit("page 2", "", "ocr", flags=frozenset({NOT_RECOGNIZED})),
+        ),
+    )
+
+    lines = document_text(document, BIG).text.splitlines()
+
+    assert "[page 2] (this page could not be read)" in lines

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from esgcheck.catalogue.outline import CSV_NAME, SheetOutline, build_outline
-from esgcheck.documents import Document, Unit
+from esgcheck.documents import NOT_RECOGNIZED, Document, Unit
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,8 @@ def _outline_line(sheet: SheetOutline) -> str:
 
 
 def _unit_line(unit: Unit) -> str:
+    if NOT_RECOGNIZED in unit.flags:
+        return f"[{unit.address}] (this page could not be read)"
     business = f"({unit.business_id}) " if unit.business_id is not None else ""
     return f"[{unit.address}] {business}{unit.text}"
 

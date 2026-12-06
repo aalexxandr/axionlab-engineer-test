@@ -24,10 +24,10 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 4. Document cards
 
-- [ ] 4.1 Write the prompt `catalogue_card_v1.md` and the card JSON schema with `prompt-engineering-patterns`: the three reliability types with invented examples, document date versus data period, `null` instead of a guess, section headings with addresses. Verify that the prompt loads and that the settings check accepts its version.
-- [ ] 4.2 Test first, then code: the card check (required fields, reliability values, ISO dates, period order, the address of each section exists in the outline) and card assembly from a checked answer. Verify "Card from a recorded answer", "Unknown reliability value", "Report written after its period", "Unknown document date", "Period in the wrong order", "Date that is not a date", "Section headings from the model" and "Section at an address that does not exist".
-- [ ] 4.3 Test first, then code: cataloguing all documents through the parallel map; `unavailable` cards keep their outline and a `warning:` line names them; partly recognised scans list their unrecognised pages. Verify "Not JSON, then valid", "Not JSON twice" and "Partly recognised scan".
-- [ ] 4.4 Test first, then code: without a key, every document gets a `code_only` card, no request is sent and one `warning:` line is logged. Verify "No key".
+- [x] 4.1 Write the prompt `catalogue_card_v1.md` and the card JSON schema with `prompt-engineering-patterns`: the three reliability types with invented examples, document date versus data period, `null` instead of a guess, section headings with addresses. Verify that the prompt loads and that the settings check accepts its version.
+- [x] 4.2 Test first, then code: the card check (required fields, reliability values, ISO dates, period order, the address of each section exists in the outline) and card assembly from a checked answer. Verify "Card from a recorded answer", "Unknown reliability value", "Report written after its period", "Unknown document date", "Period in the wrong order", "Date that is not a date", "Section headings from the model" and "Section at an address that does not exist".
+- [x] 4.3 Test first, then code: cataloguing all documents through the parallel map; `unavailable` cards keep their outline and a `warning:` line names them; partly recognised scans list their unrecognised pages. Verify "Not JSON, then valid", "Not JSON twice" and "Partly recognised scan".
+- [x] 4.4 Test first, then code: without a key, every document gets a `code_only` card, no request is sent and one `warning:` line is logged. Verify "No key".
 
 ## 5. Company identification and unreadable files
 
