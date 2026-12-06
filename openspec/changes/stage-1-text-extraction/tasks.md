@@ -11,11 +11,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 2. Value normal form
 
-- [ ] 2.1 Test first, then code: numbers (space, non-breaking and thin space grouping, European and English decimals, decimal comma, negative); verify each scenario of "Numbers in normal form" with its literal normal form.
-- [ ] 2.2 Test first, then code: ambiguous numbers give both readings, dotted identifiers such as `4.1.2` give no number; verify the scenarios of both requirements.
-- [ ] 2.3 Test first, then code: percentages with and without a space; verify both scenarios of "Percentages".
-- [ ] 2.4 Test first, then code: dates (ISO, day-first numeric with `.` `/` `-`, Dutch, French and English month names with abbreviations, `1er`, month-first English with comma, invalid day or month), and dates are not also read as numbers; verify every scenario of "Dates in normal form" plus one abbreviation per language.
-- [ ] 2.5 Test first, then code: `same_value` on the three scenarios of "Same value, different writing"; verify with literal pairs.
+- [x] 2.1 Test first, then code: numbers (space, non-breaking and thin space grouping, European and English decimals, decimal comma, negative); verify each scenario of "Numbers in normal form" with its literal normal form.
+- [x] 2.2 Test first, then code: ambiguous numbers give both readings, dotted identifiers such as `4.1.2` give no number; verify the scenarios of both requirements.
+- [x] 2.3 Test first, then code: percentages with and without a space; verify both scenarios of "Percentages".
+- [x] 2.4 Test first, then code: dates (ISO, day-first numeric with `.` `/` `-`, Dutch, French and English month names with abbreviations, `1er`, month-first English with comma, invalid day or month), and dates are not also read as numbers; verify every scenario of "Dates in normal form" plus one abbreviation per language.
+- [x] 2.5 Test first, then code: `same_value` on the three scenarios of "Same value, different writing"; verify with literal pairs.
 
 ## 3. Data room walk, PDF text layer and the report
 
