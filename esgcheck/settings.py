@@ -36,6 +36,7 @@ class Secret:
 @dataclass(frozen=True)
 class Settings:
     model_id: str = "claude-sonnet-5-5"
+    ocr_model_id: str = "claude-sonnet-5-5"
     jev_version: str = "jev-1.14.0"
     jev_upper_threshold: float = 0.7
     jev_lower_threshold: float = 0.3
@@ -177,6 +178,7 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         )
     return Settings(
         model_id=_text(env, "model_id", defaults.model_id),
+        ocr_model_id=_text(env, "ocr_model_id", defaults.ocr_model_id),
         jev_version=_jev_version(env, defaults.jev_version),
         jev_upper_threshold=upper,
         jev_lower_threshold=lower,
