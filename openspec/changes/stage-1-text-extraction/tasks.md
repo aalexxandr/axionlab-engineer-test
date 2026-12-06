@@ -56,7 +56,7 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 - [x] 8.1 Test first, then code: `main` extracts the data room with an injected transport, logs the report and still writes the header-only CSV; verify the three scenarios of "The run extracts the data room" and that every stage 0 CLI test still passes.
 - [x] 8.2 Update the README (supported formats, what happens to scanned pages without a key, the new settings, the cache folder, the limitation on month-first numeric dates); verify every command in it still runs as written.
-- [ ] 8.3 Integration check, not a unit test (local data, never committed): run `python -m esgcheck objectives.md dataroom/ out.csv` on the real data room twice with an Anthropic key; verify the report shows 63 files, 0 errors and every scanned page recognised, that a unit of the data return workbook carries a business number such as `4.1.2`, and that the second run shows `calls 0`. Record page count, call count, time and cost in `plan.md`.
+- [x] 8.3 Integration check, not a unit test (local data, never committed): run `python -m esgcheck objectives.md dataroom/ out.csv` on the real data room twice with an Anthropic key; verify the report shows 63 files, 0 errors and every scanned page recognised, that a unit of the data return workbook carries a business number such as `4.1.2`, and that the second run shows `calls 0`. Record page count, call count, time and cost in `plan.md`.
 
 ## Workflow follow-up
 

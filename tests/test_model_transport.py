@@ -182,3 +182,18 @@ def test_build_client_with_a_key_uses_the_given_transport(tmp_path: Path) -> Non
 
     assert result == Answer("hello", from_cache=False)
     assert (tmp_path / "model").is_dir()
+
+
+def test_a_timeout_is_named_as_a_timeout() -> None:
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    transport, _ = transport_for(anthropic.APITimeoutError(request=request))
+
+    with pytest.raises(RetryableError, match="timed out"):
+        transport.send(REQUEST)
+
+
+def test_a_missing_model_is_named_in_the_error() -> None:
+    transport, _ = transport_for(status_error(404))
+
+    with pytest.raises(ModelError, match="HTTP 404.*not found"):
+        transport.send(REQUEST)

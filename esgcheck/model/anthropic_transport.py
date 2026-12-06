@@ -9,6 +9,7 @@ from esgcheck.model.client import KeyRejectedError, ModelError, Request, Retryab
 from esgcheck.settings import Secret
 
 _REJECTED = (401, 403)
+_NOT_FOUND = 404
 _RETRYABLE_STATUS = 429  # and every 5xx, 529 (overloaded) included
 
 
@@ -54,7 +55,11 @@ class AnthropicTransport:
                 raise KeyRejectedError(f"HTTP {status}") from None
             if status == _RETRYABLE_STATUS or status >= 500:
                 raise RetryableError(f"HTTP {status}") from None
+            if status == _NOT_FOUND:
+                raise ModelError("request failed (HTTP 404: model or endpoint not found)") from None
             raise ModelError(f"request failed (HTTP {status})") from None
+        except anthropic.APITimeoutError:
+            raise RetryableError("the request timed out") from None
         except anthropic.APIConnectionError as error:  # also the timeout
             raise RetryableError(f"connection failed ({type(error).__name__})") from None
         if response.stop_reason == "max_tokens":
