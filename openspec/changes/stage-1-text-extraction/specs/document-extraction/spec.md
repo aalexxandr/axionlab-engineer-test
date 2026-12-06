@@ -226,7 +226,7 @@ The system SHALL produce one unit per non-blank data row of a CSV file, with add
 - **THEN** there is one unit with address `row 2` and text `site: North | energy_kwh: 1.234,5`
 
 ### Requirement: CSV reading
-The system SHALL detect the delimiter of a CSV file as the one among `;`, `,` and tab that occurs most often in the header line (the first non-blank line) outside quotes (a tie goes to `;`), SHALL let quoted fields hold the delimiter and line breaks, and SHALL decode the file as UTF-8 (with or without BOM), UTF-16 or UTF-32 with a byte order mark, or else as Windows-1252 (Latin-1 for the few bytes it leaves undefined). A file that starts like a known non-text format (PNG, PDF, ZIP, old Office, JPEG, GIF) or holds NUL bytes without such a mark SHALL be an error with the cause `not a text file`.
+The system SHALL detect the delimiter of a CSV file as the one among `;`, `,` and tab that occurs most often in the header line (the first non-blank line) outside quotes (a tie goes to `;`), SHALL let quoted fields hold the delimiter and line breaks, and SHALL decode the file as UTF-8 (with or without BOM), UTF-16 or UTF-32 with a byte order mark, or else as Windows-1252 (Latin-1 for the few bytes it leaves undefined).
 
 #### Scenario: Each delimiter
 - **GIVEN** the same table written with `;`, with `,` and with a tab
@@ -242,6 +242,9 @@ The system SHALL detect the delimiter of a CSV file as the one among `;`, `,` an
 - **GIVEN** a file `a;b`, an empty line, then `1;2`
 - **WHEN** it is extracted
 - **THEN** the unit has address `row 3`
+
+### Requirement: Files that are not text
+The system SHALL report a `.csv` file that starts like a known non-text format (PNG, PDF, ZIP, old Office, JPEG, GIF) or holds NUL bytes without a UTF-16 or UTF-32 byte order mark as an error with the cause `not a text file`, and SHALL NOT produce a document for it.
 
 #### Scenario: Image under a CSV name
 - **GIVEN** a file `a.csv` that holds a PNG image
