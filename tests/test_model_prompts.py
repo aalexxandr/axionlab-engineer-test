@@ -12,9 +12,9 @@ def test_the_prompt_is_read_from_its_versioned_file(tmp_path: Path) -> None:
 
 
 def test_the_shipped_ocr_prompt_exists() -> None:
-    prompt = load_prompt("ocr_page_v1")
+    prompt = load_prompt("ocr_page_v2")
 
-    assert prompt.version == "ocr_page_v1"
+    assert prompt.version == "ocr_page_v2"
     assert prompt.text.strip()
 
 
@@ -27,3 +27,16 @@ def test_a_version_that_is_not_a_plain_name_is_refused(tmp_path: Path, version: 
 def test_a_missing_prompt_file_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(PromptError, match="nothing_v1"):
         load_prompt("nothing_v1", tmp_path)
+
+
+def test_the_ocr_prompt_tells_the_model_to_read_a_rotated_page_without_comment() -> None:
+    text = load_prompt("ocr_page_v2").text.lower()
+
+    assert "rotated or upside down" in text
+    assert "correct orientation" in text
+    assert "do not mention the rotation" in text
+    assert "do not repeat lines" in text
+
+
+def test_the_previous_ocr_prompt_version_stays_available_for_old_cache_entries() -> None:
+    assert load_prompt("ocr_page_v1").text.strip()

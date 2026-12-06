@@ -99,7 +99,7 @@ def test_a_page_of_no_size_gives_no_image() -> None:
 
 
 def test_the_prompt_asks_for_the_no_text_answer_that_the_code_expects() -> None:
-    assert "`[no text]`" in load_prompt("ocr_page_v1").text
+    assert "`[no text]`" in load_prompt("ocr_page_v2").text
 
 
 def test_a_page_that_cannot_fit_the_limit_gives_no_image(tmp_path: Path) -> None:
@@ -121,7 +121,7 @@ def test_transcription_with_a_key(tmp_path: Path) -> None:
     assert unit.note == ""
     [request] = transport.requests
     assert request.image_png.startswith(b"\x89PNG")
-    assert request.prompt.version == "ocr_page_v1"
+    assert request.prompt.version == "ocr_page_v2"
 
 
 def test_the_prompt_sent_is_the_versioned_file(tmp_path: Path) -> None:

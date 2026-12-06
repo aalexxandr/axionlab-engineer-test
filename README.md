@@ -34,7 +34,7 @@ cp .env.example .env
 
 | Variable | Used for |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude Sonnet 5.5: reading scans, cataloguing documents, extracting evidence |
+| `ANTHROPIC_API_KEY` | Claude: reading scans (Haiku 5.5 by default, `ESGCHECK_OCR_MODEL_ID`), cataloguing documents, extracting evidence (Sonnet 5.5) |
 | `TYPESAFE_API_KEY` | Jev (TypeSafe): an independent second model that answers yes/no questions over the original text |
 
 Values in the process environment win over `.env`. A missing key never stops the program: it is reported as `not available`. Without the Jev key, the program warns and later stages will cap the confidence of `met` rows.
@@ -46,7 +46,7 @@ Models, the pinned Jev version (`jev-1.14.0`), thresholds and caps are settings 
 | Format | What is read | Address of a piece of text |
 |---|---|---|
 | `.pdf` with a text layer | text page by page | `page 3` |
-| `.pdf` scans (pages that are mostly an image) | transcribed by Claude Sonnet, numbers flagged `numbers_unverified` | `page 3` |
+| `.pdf` scans (pages that are mostly an image) | transcribed by Claude Haiku, numbers flagged `numbers_unverified` | `page 3` |
 | `.xlsx` | every sheet, hidden ones included, row by row; stored formula values, recomputed (simple formulas only) when missing; cell comments; the business number of a row such as `4.1.2` | `Sheet!12` |
 | `.csv` | delimiter `;`, `,` or tab detected; UTF-8, UTF-16/32 with a mark, Windows-1252 | `row 5` |
 

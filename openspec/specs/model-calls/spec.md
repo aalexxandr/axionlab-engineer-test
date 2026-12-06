@@ -7,12 +7,17 @@ Defines how the system calls Claude Sonnet: which model it uses, how answers are
 ## Requirements
 
 ### Requirement: Model and prompt come from settings and files
-The system SHALL send every Sonnet request with the model ID from the settings and with a prompt read from a versioned prompt file; the prompt version SHALL be part of the request record in the log.
+The system SHALL send every scan transcription request with the OCR model ID from the settings and with a prompt read from a versioned prompt file; the prompt version SHALL be part of the request record in the log.
 
 #### Scenario: Overridden model ID
-- **GIVEN** `ESGCHECK_MODEL_ID=claude-test-model` and an Anthropic key
+- **GIVEN** `ESGCHECK_OCR_MODEL_ID=claude-test-model` and an Anthropic key
 - **WHEN** a scanned page is transcribed
 - **THEN** the request is sent with the model `claude-test-model`
+
+#### Scenario: The general model does not change the scan model
+- **GIVEN** `ESGCHECK_MODEL_ID=other-model` and `ESGCHECK_OCR_MODEL_ID=scan-model`
+- **WHEN** a scanned page is transcribed
+- **THEN** the request is sent with the model `scan-model`
 
 ### Requirement: Limits come from settings
 The system SHALL send every request with the answer limit `model_max_tokens` and SHALL wait for an answer at most `model_timeout_seconds`; an answer cut off by the limit SHALL be an error, never text.
