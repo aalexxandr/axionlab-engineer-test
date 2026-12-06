@@ -10,11 +10,11 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 2. Structured text requests in the model layer
 
-- [ ] 2.1 Test first, then code: a text request carries the main model ID, the prompt, the input text and the JSON schema, with no image, and an OCR request is unchanged. Verify "Main model for a card", "Schema is sent" and every existing model-calls test.
-- [ ] 2.2 Test first, then code: answers are parsed and checked, a failed answer is retried once with the problems named in the request, an answer that fails twice is `Unavailable`, and only checked answers are cached. Verify "Invalid answer not cached" and "Valid answer after retry is cached" with a scripted transport.
-- [ ] 2.3 Test first, then code: the text cache key covers the model, the prompt version, the prompt text, the schema and the input text. Verify "Same document, different name", "Edited document text", and a changed schema that misses the cache.
-- [ ] 2.4 Test first, then code: a bounded parallel map over text requests (`max_parallel_requests`), with a lock around the counters and the rejected-key switch; results are returned in input order. Verify "Limit respected" with a transport that records how many requests are open at once, "Results do not depend on order" with a transport that answers in a shuffled order, and "401 on the first card" with one worker.
-- [ ] 2.5 Live transport: structured-output requests through `output_config` (check the installed SDK version first) and the existing error mapping. Verify with a unit test over a fake SDK client, without network, that the schema reaches `output_config.format` and that 529 and 401 are still mapped as before.
+- [x] 2.1 Test first, then code: a text request carries the main model ID, the prompt, the input text and the JSON schema, with no image, and an OCR request is unchanged. Verify "Main model for a card", "Schema is sent" and every existing model-calls test.
+- [x] 2.2 Test first, then code: answers are parsed and checked, a failed answer is retried once with the problems named in the request, an answer that fails twice is `Unavailable`, and only checked answers are cached. Verify "Invalid answer not cached" and "Valid answer after retry is cached" with a scripted transport.
+- [x] 2.3 Test first, then code: the text cache key covers the model, the prompt version, the prompt text, the schema and the input text. Verify "Same document, different name", "Edited document text", and a changed schema that misses the cache.
+- [x] 2.4 Test first, then code: a bounded parallel map over text requests (`max_parallel_requests`), with a lock around the counters and the rejected-key switch; results are returned in input order. Verify "Limit respected" with a transport that records how many requests are open at once, "Results do not depend on order" with a transport that answers in a shuffled order, and "401 on the first card" with one worker.
+- [x] 2.5 Live transport: structured-output requests through `output_config` (check the installed SDK version first) and the existing error mapping. Verify with a unit test over a fake SDK client, without network, that the schema reaches `output_config.format` and that 529 and 401 are still mapped as before.
 
 ## 3. Document text and outline (code only)
 

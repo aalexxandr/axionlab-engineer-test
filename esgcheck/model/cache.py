@@ -16,15 +16,24 @@ class DiskCache:
         self._logger = logger
 
     @staticmethod
-    def key(model: str, prompt_version: str, prompt_text: str, data: bytes) -> str:
-        """SHA-256 over the model ID, the prompt version, the prompt text and the input bytes,
-        each preceded by its length.
+    def key(
+        model: str,
+        prompt_version: str,
+        prompt_text: str,
+        data: bytes,
+        schema: bytes | None = None,
+    ) -> str:
+        """SHA-256 over the model ID, the prompt version, the prompt text and the input bytes
+        (and the answer schema of a text request), each preceded by its length.
 
         The prompt text is part of the key so that an edited prompt that kept its version
         still misses the cache. File names and modification times are never part of it.
         """
         digest = hashlib.sha256()
-        for part in (model.encode(), prompt_version.encode(), prompt_text.encode(), data):
+        parts = [model.encode(), prompt_version.encode(), prompt_text.encode(), data]
+        if schema is not None:  # an image request has no schema, so its keys stay as they were
+            parts.append(schema)
+        for part in parts:
             digest.update(len(part).to_bytes(8, "big"))  # length first: parts cannot shift
             digest.update(part)
         return digest.hexdigest()

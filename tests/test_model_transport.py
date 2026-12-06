@@ -1,4 +1,5 @@
 import base64
+import dataclasses
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -197,3 +198,80 @@ def test_a_missing_model_is_named_in_the_error() -> None:
 
     with pytest.raises(ModelError, match="HTTP 404.*not found"):
         transport.send(REQUEST)
+
+
+SCHEMA = {"type": "object", "properties": {"title": {"type": "string"}}}
+TEXT_REQUEST = Request(
+    "claude-text-model",
+    Prompt("p1", "Describe the document."),
+    None,
+    888,
+    "page 1: hello",
+    SCHEMA,
+)
+
+
+def test_a_text_request_is_the_prompt_as_system_and_the_input_as_the_user_message() -> None:
+    transport, messages = transport_for(Response([Block("text", '{"title": "x"}')]))
+
+    text = transport.send(TEXT_REQUEST)
+
+    assert text == '{"title": "x"}'
+    [call] = messages.calls
+    assert call["model"] == "claude-text-model"
+    assert call["max_tokens"] == 888
+    assert call["system"] == "Describe the document."
+    assert call["messages"] == [
+        {"role": "user", "content": [{"type": "text", "text": "page 1: hello"}]}
+    ]
+
+
+def test_the_schema_goes_into_the_output_config() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+
+    transport.send(TEXT_REQUEST)
+
+    assert messages.calls[0]["output_config"] == {
+        "format": {"type": "json_schema", "schema": SCHEMA}
+    }
+
+
+def test_a_follow_up_adds_the_earlier_answer_and_the_problems_as_two_more_turns() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+    request = dataclasses.replace(
+        TEXT_REQUEST, follow_up=("not json", "the answer is not valid JSON")
+    )
+
+    transport.send(request)
+
+    assert messages.calls[0]["messages"] == [
+        {"role": "user", "content": [{"type": "text", "text": "page 1: hello"}]},
+        {"role": "assistant", "content": [{"type": "text", "text": "not json"}]},
+        {
+            "role": "user",
+            "content": [
+                {
+                    "type": "text",
+                    "text": "The answer did not pass the check: the answer is not valid JSON. "
+                    "Answer again with corrected JSON only.",
+                }
+            ],
+        },
+    ]
+
+
+def test_an_image_request_has_no_system_and_no_output_config() -> None:
+    transport, messages = transport_for(Response([Block("text", "page text")]))
+
+    transport.send(REQUEST)
+
+    assert "system" not in messages.calls[0]
+    assert "output_config" not in messages.calls[0]
+
+
+@pytest.mark.parametrize(("code", "error"), [(529, RetryableError), (401, KeyRejectedError)])
+def test_text_requests_map_errors_like_image_requests(code: int, error: type[Exception]) -> None:
+    transport, _ = transport_for(status_error(code))
+
+    with pytest.raises(error):
+        transport.send(TEXT_REQUEST)
