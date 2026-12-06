@@ -152,12 +152,6 @@ def test_a_very_long_field_is_not_an_error(tmp_path: Path) -> None:
     assert len(document.units[0].text) > 500_000
 
 
-def test_a_nul_byte_does_not_break_the_file(tmp_path: Path) -> None:
-    document = extract_bytes(tmp_path, b"a;b\n1;2\x00\n")
-
-    assert len(document.units) == 1
-
-
 def test_a_csv_is_counted_in_the_report(tmp_path: Path) -> None:
     (tmp_path / "a.csv").write_bytes(b"a;b\n1;2\n")
     (tmp_path / "B.CSV").write_bytes(b"a;b\n3;4\n")
@@ -197,3 +191,30 @@ def test_the_delimiter_comes_from_the_header_even_after_blank_lines(
     document = extract_text(tmp_path, f"\n \na{delimiter}b\n1{delimiter}2\n")
 
     assert [(unit.address, unit.text) for unit in document.units] == [("row 4", "a: 1 | b: 2")]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"\x89PNG\r\n\x1a\n" + b"\x00" * 20,
+        b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n",
+        b"PK\x03\x04" + b"\x00" * 20,
+        b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 20,
+        b"a;b\x00\x00\x00\n1;2\n",
+    ],
+)
+def test_a_file_that_is_not_text_is_an_error(tmp_path: Path, content: bytes) -> None:
+    (tmp_path / "a.csv").write_bytes(content)
+
+    result = extract_dataroom(tmp_path, Settings(), logging.getLogger("test-csv"))
+
+    assert result.documents == ()
+    assert [(error.path, error.cause) for error in result.report.errors] == [
+        ("a.csv", "not a text file")
+    ]
+
+
+def test_utf32_with_a_byte_order_mark_is_read_as_utf32(tmp_path: Path) -> None:
+    document = extract_bytes(tmp_path, "site;waarde\nGent;12\n".encode("utf-32"))
+
+    assert document.units[0].text == "site: Gent | waarde: 12"
