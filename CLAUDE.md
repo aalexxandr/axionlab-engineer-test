@@ -41,6 +41,31 @@ Spec-driven (SDD) with OpenSpec, test-driven (TDD) with the `tdd` skill.
 6. Use `python-testing-patterns` for pytest technique, `prompt-engineering-patterns` for writing prompts, and `llm-evaluation` for the evaluation script.
 7. **Do not cut planned scope.** The order P0 / P1 / P2 in `plan.md` is only the build order. Any change of scope is the owner's decision.
 
+## Review and testing loop (per task group)
+
+The unit of work is one task group in the change's `tasks.md` (for example "1. PDF extraction"). Each group passes through these steps in order:
+
+1. **Record `base`**: the current `HEAD` before starting the group.
+2. **Implement with TDD.**
+3. **Automated checks:** `pytest`, `ruff check`, `ruff format --check` and `mypy --strict`, all green. Repeat as often as needed; this does not count as a review round.
+4. **Code review** with the `code-reviewer` agent (`.claude/agents/code-reviewer.md`):
+   - Round 1 is a new agent with a fresh context. Give it the change name, the group, `base` and the spec paths, never a summary of the code.
+   - Rounds 2–3 continue the same agent via SendMessage, with the list of fixes.
+   - Only `blocker` and `major` findings block. Fix `minor` findings when cheap; never loop on `nit`.
+   - You may dispute a finding once, with an argument; the reviewer's answer is final.
+   - At most 3 rounds.
+5. **Manual testing** with the `manual-tester` agent (`.claude/agents/manual-tester.md`):
+   - Round 1 is a new agent with a fresh context. Give it the change name, the group, the spec paths and the text of the stage's "done when" criterion.
+   - Rounds 2–3 continue the same agent via SendMessage.
+   - Fix every accepted defect test-first: first a failing automated test that reproduces it, then the fix.
+   - At most 3 rounds.
+6. **Fix-only review.** After the tester's fixes, the reviewer checks only the fix diff: one round, only `blocker` findings block.
+7. **Close the group.** Tick the tasks in `tasks.md` and commit the group to the stage's working branch. Merging into `main` happens only with the owner's approval.
+
+**Escalation.** If either loop still has `blocker` or `major` findings after 3 rounds, stop. Give the owner a short summary: the finding, what was tried, and where the disagreement is. The owner decides.
+
+Agent reports go to `.agent-reports/` (ignored by git: they may quote local data).
+
 # Data hygiene
 
 - Never commit the task files, `plan.md`, `.env`, caches, output CSVs or the journal produced by a run.
