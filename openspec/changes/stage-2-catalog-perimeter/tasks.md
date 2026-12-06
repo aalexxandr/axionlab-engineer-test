@@ -4,9 +4,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 1. Settings and prompt placeholders
 
-- [ ] 1.1 Test first, then code: the six new settings and their defaults. Verify the scenario "Defaults without any override" of the runtime-settings delta, with a literal expected value for each setting.
-- [ ] 1.2 Test first, then code: validation of the four prompt versions, using the prompt-name check that already exists for the OCR prompt, and of the two input limits (whole numbers from 1000 to 2000000). Add placeholder files `catalogue_card_v1.md`, `catalogue_company_v1.md`, `catalogue_file_name_v1.md` and `perimeter_v1.md`; groups 4, 5 and 6 rewrite them. Verify that every scenario of "Catalogue and perimeter settings are validated" has a test through `main`, with exit code 1 and the variable name in the error.
-- [ ] 1.3 Add the new variables, commented out, to `.env.example`. Verify that the consistency test with `.env.example` fails when one of them is missing and passes when all are present.
+- [x] 1.1 Test first, then code: the six new settings and their defaults. Verify the scenario "Defaults without any override" of the runtime-settings delta, with a literal expected value for each setting.
+- [x] 1.2 Test first, then code: validation of the four prompt versions, using the prompt-name check that already exists for the OCR prompt, and of the two input limits (whole numbers from 1000 to 2000000). Add placeholder files `catalogue_card_v1.md`, `catalogue_company_v1.md`, `catalogue_file_name_v1.md` and `perimeter_v1.md`; groups 4, 5 and 6 rewrite them. Verify that every scenario of "Catalogue and perimeter settings are validated" has a test through `main`, with exit code 1 and the variable name in the error.
+- [x] 1.3 Add the new variables, commented out, to `.env.example`. Verify that the consistency test with `.env.example` fails when one of them is missing and passes when all are present.
 
 ## 2. Structured text requests in the model layer
 

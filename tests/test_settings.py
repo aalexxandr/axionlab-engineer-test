@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from esgcheck.model.prompts import load_prompt
 from esgcheck.settings import Secret, SettingsError, load_settings
 
 
@@ -340,3 +341,87 @@ def test_image_limits_inside_their_range_are_accepted(tmp_path: Path) -> None:
 
     assert settings.scan_max_image_bytes == 10000
     assert settings.scan_max_edge == 500
+
+
+def test_catalogue_and_perimeter_defaults_without_any_override(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.catalogue_card_prompt_version == "catalogue_card_v1"
+    assert settings.catalogue_company_prompt_version == "catalogue_company_v1"
+    assert settings.catalogue_file_name_prompt_version == "catalogue_file_name_v1"
+    assert settings.perimeter_prompt_version == "perimeter_v1"
+    assert settings.catalogue_max_input_chars == 120_000
+    assert settings.perimeter_max_input_chars == 400_000
+
+
+PROMPT_VARIABLES = [
+    "ESGCHECK_CATALOGUE_CARD_PROMPT_VERSION",
+    "ESGCHECK_CATALOGUE_COMPANY_PROMPT_VERSION",
+    "ESGCHECK_CATALOGUE_FILE_NAME_PROMPT_VERSION",
+    "ESGCHECK_PERIMETER_PROMPT_VERSION",
+]
+INPUT_LIMIT_VARIABLES = ["ESGCHECK_CATALOGUE_MAX_INPUT_CHARS", "ESGCHECK_PERIMETER_MAX_INPUT_CHARS"]
+
+
+@pytest.mark.parametrize("name", PROMPT_VARIABLES)
+def test_unknown_catalogue_prompt_version_is_rejected(tmp_path: Path, name: str) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: "no_such_prompt_v99"}, tmp_path)
+
+
+@pytest.mark.parametrize("name", PROMPT_VARIABLES)
+@pytest.mark.parametrize("value", ["../secret", "a/b", "x.md"])
+def test_catalogue_prompt_version_cannot_point_outside_the_prompt_folder(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("name", "field"),
+    [
+        ("ESGCHECK_CATALOGUE_CARD_PROMPT_VERSION", "catalogue_card_prompt_version"),
+        ("ESGCHECK_CATALOGUE_COMPANY_PROMPT_VERSION", "catalogue_company_prompt_version"),
+        ("ESGCHECK_CATALOGUE_FILE_NAME_PROMPT_VERSION", "catalogue_file_name_prompt_version"),
+        ("ESGCHECK_PERIMETER_PROMPT_VERSION", "perimeter_prompt_version"),
+    ],
+)
+def test_existing_prompt_version_is_accepted_and_empty_keeps_the_default(
+    tmp_path: Path, name: str, field: str
+) -> None:
+    assert getattr(load_settings({name: "ocr_page_v1"}, tmp_path), field) == "ocr_page_v1"
+    assert getattr(load_settings({name: ""}, tmp_path), field) == getattr(
+        load_settings({}, tmp_path), field
+    )
+
+
+@pytest.mark.parametrize("name", INPUT_LIMIT_VARIABLES)
+@pytest.mark.parametrize("value", ["999", "2000001", "10", "-5", "1.5", "lots"])
+def test_input_limit_outside_1000_to_2000000_is_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("name", "field"),
+    [
+        ("ESGCHECK_CATALOGUE_MAX_INPUT_CHARS", "catalogue_max_input_chars"),
+        ("ESGCHECK_PERIMETER_MAX_INPUT_CHARS", "perimeter_max_input_chars"),
+    ],
+)
+@pytest.mark.parametrize("value", ["1000", "2000000", "5000"])
+def test_input_limit_inside_the_range_is_accepted(
+    tmp_path: Path, name: str, field: str, value: str
+) -> None:
+    assert getattr(load_settings({name: value}, tmp_path), field) == int(value)
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    ["catalogue_card_v1", "catalogue_company_v1", "catalogue_file_name_v1", "perimeter_v1"],
+)
+def test_default_catalogue_prompt_files_exist(prompt: str) -> None:
+    assert load_prompt(prompt).text.strip()

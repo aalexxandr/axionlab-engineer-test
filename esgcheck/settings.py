@@ -50,6 +50,12 @@ class Settings:
     scan_max_image_bytes: int = 7_000_000
     scan_max_edge: int = 8000
     ocr_prompt_version: str = "ocr_page_v2"
+    catalogue_card_prompt_version: str = "catalogue_card_v1"
+    catalogue_company_prompt_version: str = "catalogue_company_v1"
+    catalogue_file_name_prompt_version: str = "catalogue_file_name_v1"
+    perimeter_prompt_version: str = "perimeter_v1"
+    catalogue_max_input_chars: int = 120_000
+    perimeter_max_input_chars: int = 400_000
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
@@ -108,8 +114,8 @@ def _count(
     return value
 
 
-def _prompt_version(env: Mapping[str, str], default: str) -> str:
-    found = _override(env, "ocr_prompt_version")
+def _prompt_version(env: Mapping[str, str], field: str, default: str) -> str:
+    found = _override(env, field)
     if found is None:
         return default
     variable, raw = found
@@ -203,7 +209,33 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         scan_max_edge=_count(
             env, "scan_max_edge", defaults.scan_max_edge, minimum=500, maximum=8000
         ),
-        ocr_prompt_version=_prompt_version(env, defaults.ocr_prompt_version),
+        ocr_prompt_version=_prompt_version(env, "ocr_prompt_version", defaults.ocr_prompt_version),
+        catalogue_card_prompt_version=_prompt_version(
+            env, "catalogue_card_prompt_version", defaults.catalogue_card_prompt_version
+        ),
+        catalogue_company_prompt_version=_prompt_version(
+            env, "catalogue_company_prompt_version", defaults.catalogue_company_prompt_version
+        ),
+        catalogue_file_name_prompt_version=_prompt_version(
+            env, "catalogue_file_name_prompt_version", defaults.catalogue_file_name_prompt_version
+        ),
+        perimeter_prompt_version=_prompt_version(
+            env, "perimeter_prompt_version", defaults.perimeter_prompt_version
+        ),
+        catalogue_max_input_chars=_count(
+            env,
+            "catalogue_max_input_chars",
+            defaults.catalogue_max_input_chars,
+            minimum=1000,
+            maximum=2_000_000,
+        ),
+        perimeter_max_input_chars=_count(
+            env,
+            "perimeter_max_input_chars",
+            defaults.perimeter_max_input_chars,
+            minimum=1000,
+            maximum=2_000_000,
+        ),
         model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
         model_max_tokens=_count(
             env, "model_max_tokens", defaults.model_max_tokens, minimum=256, maximum=64000
