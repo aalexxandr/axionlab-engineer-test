@@ -13,6 +13,8 @@ _ANTHROPIC_KEY = "ANTHROPIC_API_KEY"
 _TYPESAFE_KEY = "TYPESAFE_API_KEY"
 _JEV_VERSION = re.compile(r"jev-\d+\.\d+\.\d+", re.ASCII)
 _JEV_ALIAS = re.compile(r"jev-[a-z]+", re.ASCII)
+_PROMPT_NAME = re.compile(r"[A-Za-z0-9_]+", re.ASCII)
+PROMPT_DIR = Path(__file__).parent / "prompts"
 
 
 class SettingsError(ValueError):
@@ -42,6 +44,10 @@ class Settings:
     no_jev_confidence_cap: float = 0.6
     cache_dir: Path = Path(".cache")
     max_parallel_requests: int = 4
+    scan_dpi: int = 200
+    scan_min_chars: int = 20
+    ocr_prompt_version: str = "ocr_page_v1"
+    model_max_retries: int = 3
     anthropic_api_key: Secret | None = None
     typesafe_api_key: Secret | None = None
     warnings: tuple[str, ...] = ()
@@ -74,7 +80,14 @@ def _jev_version(env: Mapping[str, str], default: str) -> str:
     return raw
 
 
-def _count(env: Mapping[str, str], field: str, default: int) -> int:
+def _count(
+    env: Mapping[str, str],
+    field: str,
+    default: int,
+    *,
+    minimum: int = 1,
+    maximum: int | None = None,
+) -> int:
     found = _override(env, field)
     if found is None:
         return default
@@ -83,9 +96,21 @@ def _count(env: Mapping[str, str], field: str, default: int) -> int:
         value = int(raw)
     except ValueError:
         raise SettingsError(f"{variable} must be a whole number, got {raw!r}") from None
-    if value < 1:
-        raise SettingsError(f"{variable} must be at least 1, got {value}")
+    if value < minimum:
+        raise SettingsError(f"{variable} must be at least {minimum}, got {value}")
+    if maximum is not None and value > maximum:
+        raise SettingsError(f"{variable} must be at most {maximum}, got {value}")
     return value
+
+
+def _prompt_version(env: Mapping[str, str], default: str) -> str:
+    found = _override(env, "ocr_prompt_version")
+    if found is None:
+        return default
+    variable, raw = found
+    if not _PROMPT_NAME.fullmatch(raw) or not (PROMPT_DIR / f"{raw}.md").is_file():
+        raise SettingsError(f"{variable} must name an existing prompt file, got {raw!r}")
+    return raw
 
 
 def _probability(env: Mapping[str, str], field: str, default: float) -> float:
@@ -160,6 +185,10 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         ),
         cache_dir=Path(_text(env, "cache_dir", str(defaults.cache_dir))),
         max_parallel_requests=_count(env, "max_parallel_requests", defaults.max_parallel_requests),
+        scan_dpi=_count(env, "scan_dpi", defaults.scan_dpi, minimum=72, maximum=600),
+        scan_min_chars=_count(env, "scan_min_chars", defaults.scan_min_chars, minimum=0),
+        ocr_prompt_version=_prompt_version(env, defaults.ocr_prompt_version),
+        model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
         anthropic_api_key=_secret(env, _ANTHROPIC_KEY),
         typesafe_api_key=_secret(env, _TYPESAFE_KEY),
         warnings=_dotenv_warnings(dotenv_text),

@@ -4,10 +4,10 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 1. Dependencies and extraction settings
 
-- [ ] 1.1 Add `pymupdf`, `openpyxl`, `anthropic` to the runtime dependencies and `types-openpyxl` to `dev`; verify `uv sync` succeeds, `python -c "import pymupdf, openpyxl, anthropic"` exits with 0 and `make check` stays green.
-- [ ] 1.2 Test first, then code: the four extraction defaults (scenario "Extraction defaults without any override"); verify with a literal expected value per setting.
-- [ ] 1.3 Test first, then code: validation of `ESGCHECK_SCAN_DPI` (72–600), `ESGCHECK_SCAN_MIN_CHARS` and `ESGCHECK_MODEL_MAX_RETRIES` (whole numbers from 0) and `ESGCHECK_OCR_PROMPT_VERSION` (existing prompt file; add a placeholder `esgcheck/prompts/ocr_page_v1.md` that group 7 rewrites); verify each scenario of "Extraction settings are validated" has a test through `main` with exit code 1 and the variable name in the error.
-- [ ] 1.4 Add the four new variables, commented out, to `.env.example` and extend the stage 0 consistency test; verify the test fails when one is missing.
+- [x] 1.1 Add `pymupdf`, `openpyxl`, `anthropic` to the runtime dependencies and `types-openpyxl` to `dev`; verify `uv sync` succeeds, `python -c "import pymupdf, openpyxl, anthropic"` exits with 0 and `make check` stays green.
+- [x] 1.2 Test first, then code: the four extraction defaults (scenario "Extraction defaults without any override"); verify with a literal expected value per setting.
+- [x] 1.3 Test first, then code: validation of `ESGCHECK_SCAN_DPI` (72–600), `ESGCHECK_SCAN_MIN_CHARS` and `ESGCHECK_MODEL_MAX_RETRIES` (whole numbers from 0) and `ESGCHECK_OCR_PROMPT_VERSION` (existing prompt file; add a placeholder `esgcheck/prompts/ocr_page_v1.md` that group 7 rewrites); verify each scenario of "Extraction settings are validated" has a test through `main` with exit code 1 and the variable name in the error.
+- [x] 1.4 Add the four new variables, commented out, to `.env.example` and extend the stage 0 consistency test; verify the test fails when one is missing.
 
 ## 2. Value normal form
 

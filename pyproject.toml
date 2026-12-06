@@ -9,6 +9,9 @@ description = "Checks a company's data room against a list of sustainability obj
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
 dependencies = [
+    "anthropic",
+    "openpyxl",
+    "pymupdf",
     "python-dotenv>=1.0",
     "typesafe-sdk",
 ]
@@ -18,10 +21,14 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",
+    "types-openpyxl",
 ]
 
 [tool.setuptools]
 packages = ["esgcheck"]
+
+[tool.setuptools.package-data]
+esgcheck = ["prompts/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -282,3 +282,20 @@ def test_output_file_gets_the_normal_permissions_for_the_umask(inputs: Path) -> 
         os.umask(previous)
 
     assert stat.S_IMODE((inputs / "out.csv").stat().st_mode) == 0o644
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("ESGCHECK_SCAN_DPI", "5000"),
+        ("ESGCHECK_SCAN_MIN_CHARS", "-1"),
+        ("ESGCHECK_OCR_PROMPT_VERSION", "ocr_page_v99"),
+    ],
+)
+def test_invalid_extraction_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:
+    result = run(["objectives.md", "room/", "out.csv"], inputs, {variable: value})
+
+    assert result.code == 1
+    assert result.err.startswith("error:")
+    assert variable in result.err
+    assert not (inputs / "out.csv").exists()

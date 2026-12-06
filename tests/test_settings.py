@@ -222,3 +222,60 @@ def test_valid_dotenv_gives_no_warnings(tmp_path: Path) -> None:
     (tmp_path / ".env").write_text("# a comment\n\nESGCHECK_CANDIDATE_CAP=7\n")
 
     assert load_settings({}, tmp_path).warnings == ()
+
+
+def test_extraction_defaults_without_any_override(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.scan_dpi == 200
+    assert settings.scan_min_chars == 20
+    assert settings.ocr_prompt_version == "ocr_page_v1"
+    assert settings.model_max_retries == 3
+
+
+@pytest.mark.parametrize("value", ["71", "601", "5000", "0", "-5", "sharp"])
+def test_scan_dpi_outside_72_to_600_is_rejected(tmp_path: Path, value: str) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_SCAN_DPI"):
+        load_settings({"ESGCHECK_SCAN_DPI": value}, tmp_path)
+
+
+@pytest.mark.parametrize("value", ["72", "600", "300"])
+def test_scan_dpi_inside_the_range_is_accepted(tmp_path: Path, value: str) -> None:
+    assert load_settings({"ESGCHECK_SCAN_DPI": value}, tmp_path).scan_dpi == int(value)
+
+
+@pytest.mark.parametrize("name", ["ESGCHECK_SCAN_MIN_CHARS", "ESGCHECK_MODEL_MAX_RETRIES"])
+@pytest.mark.parametrize("value", ["-1", "1.5", "many"])
+def test_counts_that_are_not_whole_numbers_from_zero_are_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+def test_zero_retries_and_zero_min_chars_are_accepted(tmp_path: Path) -> None:
+    settings = load_settings(
+        {"ESGCHECK_MODEL_MAX_RETRIES": "0", "ESGCHECK_SCAN_MIN_CHARS": "0"}, tmp_path
+    )
+
+    assert settings.model_max_retries == 0
+    assert settings.scan_min_chars == 0
+
+
+def test_unknown_ocr_prompt_version_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_OCR_PROMPT_VERSION"):
+        load_settings({"ESGCHECK_OCR_PROMPT_VERSION": "ocr_page_v99"}, tmp_path)
+
+
+@pytest.mark.parametrize("value", ["../settings", "a/b", "x.md"])
+def test_ocr_prompt_version_cannot_point_outside_the_prompt_folder(
+    tmp_path: Path, value: str
+) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_OCR_PROMPT_VERSION"):
+        load_settings({"ESGCHECK_OCR_PROMPT_VERSION": value}, tmp_path)
+
+
+def test_empty_ocr_prompt_version_keeps_the_default(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_OCR_PROMPT_VERSION": ""}, tmp_path)
+
+    assert settings.ocr_prompt_version == "ocr_page_v1"
