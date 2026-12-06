@@ -14,6 +14,8 @@ FORMULA_RECOMPUTED = "formula_recomputed"
 FORMULA_UNRESOLVED = "formula_unresolved"
 REPAIRED = "repaired"
 
+NO_KEY = "no Anthropic API key"
+
 
 @dataclass(frozen=True)
 class Unit:
@@ -24,6 +26,7 @@ class Unit:
     source: Source
     business_id: str | None = None
     flags: frozenset[str] = frozenset()
+    note: str = ""  # why a scanned page was not recognised
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,16 @@ class ExtractionReport:
     @property
     def not_recognised(self) -> int:
         return sum(NOT_RECOGNIZED in unit.flags for unit in self._units())
+
+    @property
+    def page_errors(self) -> tuple[FileError, ...]:
+        """Scanned pages that failed for a reason other than a missing key, in file order."""
+        return tuple(
+            FileError(document.path, f"{unit.address}: {unit.note}")
+            for document in self.documents
+            for unit in document.units
+            if NOT_RECOGNIZED in unit.flags and unit.note and unit.note != NO_KEY
+        )
 
     @property
     def files(self) -> int:

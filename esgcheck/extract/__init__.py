@@ -22,11 +22,14 @@ from esgcheck.model.client import ModelClient
 from esgcheck.settings import Settings
 
 _Extractor = Callable[[bytes, Settings], tuple[Unit, ...]]
-_EXTRACTORS: dict[str, tuple[Kind, _Extractor]] = {
-    ".pdf": ("pdf", extract_pdf),
-    ".xlsx": ("xlsx", extract_xlsx),
-    ".csv": ("csv", extract_csv),
-}
+
+
+def _extractors(model: ModelClient | None) -> dict[str, tuple[Kind, _Extractor]]:
+    return {
+        ".pdf": ("pdf", lambda data, settings: extract_pdf(data, settings, model)),
+        ".xlsx": ("xlsx", extract_xlsx),
+        ".csv": ("csv", extract_csv),
+    }
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,7 @@ def extract_dataroom(
     logger: logging.Logger,
     model: ModelClient | None = None,
 ) -> Extraction:
+    extractors = _extractors(model)
     documents: list[Document] = []
     unsupported: list[str] = []
     errors: list[FileError] = []
@@ -60,7 +64,7 @@ def extract_dataroom(
         if any(part.startswith(".") for part in parts) or path.name.startswith("~$"):
             continue
         relative = path.relative_to(root).as_posix()
-        entry = _EXTRACTORS.get(path.suffix.lower())
+        entry = extractors.get(path.suffix.lower())
         if entry is None:
             unsupported.append(relative)
             continue
@@ -90,6 +94,8 @@ def _log(report: ExtractionReport, logger: logging.Logger) -> None:
     for document in report.documents:
         if any(REPAIRED in unit.flags for unit in document.units):
             logger.warning("%s: repaired while reading, content may be incomplete", document.path)
+    for page_error in report.page_errors:
+        logger.warning("%s: %s", page_error.path, page_error.cause)
     if report.not_recognised:
         count = report.not_recognised
         verb = "page was" if count == 1 else "pages were"

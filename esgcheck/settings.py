@@ -46,6 +46,8 @@ class Settings:
     max_parallel_requests: int = 4
     scan_dpi: int = 200
     scan_min_chars: int = 20
+    scan_max_image_bytes: int = 7_000_000
+    scan_max_edge: int = 8000
     ocr_prompt_version: str = "ocr_page_v1"
     model_max_retries: int = 3
     model_max_tokens: int = 8192
@@ -189,6 +191,16 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         max_parallel_requests=_count(env, "max_parallel_requests", defaults.max_parallel_requests),
         scan_dpi=_count(env, "scan_dpi", defaults.scan_dpi, minimum=72, maximum=600),
         scan_min_chars=_count(env, "scan_min_chars", defaults.scan_min_chars, minimum=0),
+        scan_max_image_bytes=_count(
+            env,
+            "scan_max_image_bytes",
+            defaults.scan_max_image_bytes,
+            minimum=10_000,
+            maximum=7_500_000,
+        ),
+        scan_max_edge=_count(
+            env, "scan_max_edge", defaults.scan_max_edge, minimum=500, maximum=8000
+        ),
         ocr_prompt_version=_prompt_version(env, defaults.ocr_prompt_version),
         model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
         model_max_tokens=_count(

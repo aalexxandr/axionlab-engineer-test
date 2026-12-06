@@ -48,9 +48,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 7. Scanned pages
 
-- [ ] 7.1 Write the prompt `esgcheck/prompts/ocr_page_v1.md` with `prompt-engineering-patterns` (verbatim transcription, original language, numbers as printed, tables as ` | ` rows, `[illegible]`, no comments); verify the file loads through the prompt loader and the settings check accepts its version.
-- [ ] 7.2 Test first, then code: render scanned pages to PNG at `scan_dpi`, re-render smaller when the PNG exceeds the image size limit; verify with a synthetic image page that the PNG has the expected pixel size for the DPI and that a tiny limit triggers a smaller render.
-- [ ] 7.3 Test first, then code: transcription through `ModelClient` with recorded answers, unit source `ocr` and flag `numbers_unverified`; no key or failed call gives `not_recognized`, one `warning:` line with the number of unrecognised pages and a report error for failures; verify the three scenarios of "Scanned pages are transcribed by the model" and "Second run uses the cache" end to end with a temporary cache.
+- [x] 7.1 Write the prompt `esgcheck/prompts/ocr_page_v1.md` with `prompt-engineering-patterns` (verbatim transcription, original language, numbers as printed, tables as ` | ` rows, `[illegible]`, no comments); verify the file loads through the prompt loader and the settings check accepts its version.
+- [x] 7.2 Test first, then code: render scanned pages to PNG at `scan_dpi`, re-render smaller when the PNG exceeds the image size limit; verify with a synthetic image page that the PNG has the expected pixel size for the DPI and that a tiny limit triggers a smaller render.
+- [x] 7.3 Test first, then code: transcription through `ModelClient` with recorded answers, unit source `ocr` and flag `numbers_unverified`; no key or failed call gives `not_recognized`, one `warning:` line with the number of unrecognised pages and a report error for failures; verify the three scenarios of "Scanned pages are transcribed by the model" and "Second run uses the cache" end to end with a temporary cache.
 
 ## 8. CLI integration and the real data room
 

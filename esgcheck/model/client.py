@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
+from esgcheck.documents import NO_KEY
 from esgcheck.model.cache import DiskCache
 from esgcheck.model.prompts import Prompt
 from esgcheck.settings import Settings
@@ -77,7 +78,7 @@ class ModelClient:
         """The text of a page image, from the cache or from the model; never raises."""
         transport = self._transport
         if transport is None:  # there is no transport exactly when there is no key
-            return Unavailable("no Anthropic API key")
+            return Unavailable(NO_KEY)
         if self._key_rejected:
             return Unavailable("the Anthropic API key was rejected")
         model = self._settings.model_id

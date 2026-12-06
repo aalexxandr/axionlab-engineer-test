@@ -233,6 +233,8 @@ def test_extraction_defaults_without_any_override(tmp_path: Path) -> None:
     assert settings.model_max_retries == 3
     assert settings.model_max_tokens == 8192
     assert settings.model_timeout_seconds == 120
+    assert settings.scan_max_image_bytes == 7_000_000
+    assert settings.scan_max_edge == 8000
 
 
 @pytest.mark.parametrize("value", ["71", "601", "5000", "0", "-5", "sharp"])
@@ -308,3 +310,30 @@ def test_model_limits_inside_their_range_are_accepted(tmp_path: Path) -> None:
 
     assert settings.model_max_tokens == 256
     assert settings.model_timeout_seconds == 3600
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "9999"),
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "7500001"),
+        ("ESGCHECK_SCAN_MAX_IMAGE_BYTES", "big"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "499"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "8001"),
+        ("ESGCHECK_SCAN_MAX_EDGE", "1.5"),
+    ],
+)
+def test_image_limits_outside_their_range_are_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+def test_image_limits_inside_their_range_are_accepted(tmp_path: Path) -> None:
+    settings = load_settings(
+        {"ESGCHECK_SCAN_MAX_IMAGE_BYTES": "10000", "ESGCHECK_SCAN_MAX_EDGE": "500"}, tmp_path
+    )
+
+    assert settings.scan_max_image_bytes == 10000
+    assert settings.scan_max_edge == 500
