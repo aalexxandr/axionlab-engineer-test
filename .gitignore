@@ -1,0 +1,18 @@
+dev_answers.csv
+input_data
+# task files and local-only notes
+info.md
+plan.md
+dataroom/
+objectives.md
+
+# secrets and local junk
+.env
+.DS_Store
+
+# build artefacts
+.cache/
+*.out.csv
+
+# local agent settings (personal, not shared)
+.claude/settings.local.json
