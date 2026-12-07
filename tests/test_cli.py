@@ -294,9 +294,15 @@ def test_output_file_gets_the_normal_permissions_for_the_umask(inputs: Path) -> 
         ("ESGCHECK_PERIMETER_PROMPT_VERSION", "../secret"),
         ("ESGCHECK_CATALOGUE_MAX_INPUT_CHARS", "10"),
         ("ESGCHECK_PERIMETER_MAX_INPUT_CHARS", "lots"),
+        ("ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION", "objective_parse_v99"),
+        ("ESGCHECK_KEYWORD_LANGUAGES", "en,dutch"),
+        ("ESGCHECK_KEYWORD_LANGUAGES", "en,nl,en"),
+        ("ESGCHECK_DEFAULT_DATA_YEARS", "2024,25"),
+        ("ESGCHECK_JEV_QUESTION_MAX_CHARS", "5"),
+        ("ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS", "many"),
     ],
 )
-def test_invalid_extraction_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:
+def test_invalid_stage_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:
     result = run(["objectives.md", "room/", "out.csv"], inputs, {variable: value})
 
     assert result.code == 1

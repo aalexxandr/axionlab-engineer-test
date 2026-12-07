@@ -4,9 +4,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 1. Settings and prompt placeholders
 
-- [ ] 1.1 Test first, then code: the six new settings and their defaults (`objective_parse_prompt_version`, `objectives_split_prompt_version`, `objectives_max_input_chars`, `keyword_languages`, `default_data_years`, `jev_question_max_chars`). Verify "Defaults without any override" and "Lists from the environment" of the runtime-settings delta, with a literal expected value for each setting.
-- [ ] 1.2 Test first, then code: validation of the two prompt versions (existing prompt-name check), of the two limits, of the language list (distinct two-letter lower-case codes) and of the year list (distinct years 1900–2100, stored in ascending order). Add placeholder files `objective_parse_v1.md` and `objectives_split_v1.md`; groups 3 and 5 rewrite them. Verify every scenario of "Objective parsing settings are validated" through `main`, with exit code 1 and the variable name in the error.
-- [ ] 1.3 Add the new variables, commented out, to `.env.example`. Verify that the consistency test with `.env.example` passes with them and fails when one is missing.
+- [x] 1.1 Test first, then code: the six new settings and their defaults (`objective_parse_prompt_version`, `objectives_split_prompt_version`, `objectives_max_input_chars`, `keyword_languages`, `default_data_years`, `jev_question_max_chars`). Verify "Defaults without any override" and "Lists from the environment" of the runtime-settings delta, with a literal expected value for each setting.
+- [x] 1.2 Test first, then code: validation of the two prompt versions (existing prompt-name check), of the two limits, of the language list (distinct two-letter lower-case codes) and of the year list (distinct years 1900–2100, stored in ascending order). Add placeholder files `objective_parse_v1.md` and `objectives_split_v1.md`; groups 3 and 5 rewrite them. Verify every scenario of "Objective parsing settings are validated" through `main`, with exit code 1 and the variable name in the error.
+- [x] 1.3 Add the new variables, commented out, to `.env.example`. Verify that the consistency test with `.env.example` passes with them and fails when one is missing.
 
 ## 2. Splitting the objectives file by code, and the data years
 

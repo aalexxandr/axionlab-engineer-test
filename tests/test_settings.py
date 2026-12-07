@@ -425,3 +425,94 @@ def test_input_limit_inside_the_range_is_accepted(
 )
 def test_default_catalogue_prompt_files_exist(prompt: str) -> None:
     assert load_prompt(prompt).text.strip()
+
+
+def test_objective_parsing_defaults_without_any_override(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.objective_parse_prompt_version == "objective_parse_v1"
+    assert settings.objectives_split_prompt_version == "objectives_split_v1"
+    assert settings.objectives_max_input_chars == 60_000
+    assert settings.keyword_languages == ("en", "nl", "fr")
+    assert settings.default_data_years == (2024, 2025)
+    assert settings.jev_question_max_chars == 300
+
+
+def test_lists_are_read_from_the_environment(tmp_path: Path) -> None:
+    env = {"ESGCHECK_KEYWORD_LANGUAGES": "en, de", "ESGCHECK_DEFAULT_DATA_YEARS": "2023,2022"}
+
+    settings = load_settings(env, tmp_path)
+
+    assert settings.keyword_languages == ("en", "de")
+    assert settings.default_data_years == (2022, 2023)
+
+
+@pytest.mark.parametrize("value", ["en,dutch", "en,nl,en", "EN", "e", "en,,fr", "en,é1", ","])
+def test_keyword_languages_must_be_distinct_two_letter_codes(tmp_path: Path, value: str) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_KEYWORD_LANGUAGES"):
+        load_settings({"ESGCHECK_KEYWORD_LANGUAGES": value}, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "value", ["2024,25", "2024,2024", "1899", "2101", "twenty", "2024,", "2024.5", "+2024"]
+)
+def test_default_data_years_must_be_distinct_years(tmp_path: Path, value: str) -> None:
+    with pytest.raises(SettingsError, match="ESGCHECK_DEFAULT_DATA_YEARS"):
+        load_settings({"ESGCHECK_DEFAULT_DATA_YEARS": value}, tmp_path)
+
+
+def test_default_data_years_at_the_ends_of_the_range_are_accepted(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_DEFAULT_DATA_YEARS": "2100,1900"}, tmp_path)
+
+    assert settings.default_data_years == (1900, 2100)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION", "ESGCHECK_OBJECTIVES_SPLIT_PROMPT_VERSION"],
+)
+@pytest.mark.parametrize("value", ["objective_parse_v99", "../secret"])
+def test_unknown_objective_prompt_version_is_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS", "999"),
+        ("ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS", "2000001"),
+        ("ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS", "many"),
+        ("ESGCHECK_JEV_QUESTION_MAX_CHARS", "19"),
+        ("ESGCHECK_JEV_QUESTION_MAX_CHARS", "2001"),
+        ("ESGCHECK_JEV_QUESTION_MAX_CHARS", "5"),
+    ],
+)
+def test_objective_limit_outside_its_range_is_rejected(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)
+
+
+def test_objective_limits_and_prompts_are_read_from_the_environment(tmp_path: Path) -> None:
+    env = {
+        "ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS": "1000",
+        "ESGCHECK_JEV_QUESTION_MAX_CHARS": "20",
+        "ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION": "ocr_page_v1",
+        "ESGCHECK_OBJECTIVES_SPLIT_PROMPT_VERSION": "ocr_page_v1",
+    }
+
+    settings = load_settings(env, tmp_path)
+
+    assert settings.objectives_max_input_chars == 1000
+    assert settings.jev_question_max_chars == 20
+    assert settings.objective_parse_prompt_version == "ocr_page_v1"
+    assert settings.objectives_split_prompt_version == "ocr_page_v1"
+
+
+@pytest.mark.parametrize("prompt", ["objective_parse_v1", "objectives_split_v1"])
+def test_default_objective_prompt_files_exist(prompt: str) -> None:
+    assert load_prompt(prompt).text.strip()
