@@ -8,10 +8,10 @@
 
 ## 2. Counting and limits in the model layer
 
-- [ ] 2.1 The transport returns the token numbers of an answer, also of a cut-off one; verify with a fake SDK.
-- [ ] 2.2 The client adds up tokens and prices per prompt and logs one line per answer; verify the price scenarios, the cached answer and the failed request with literal values.
-- [ ] 2.3 The request limit, checked and counted in one locked step, with one warning; verify the limit, retry, zero and parallel scenarios.
-- [ ] 2.4 The cost limit with its warning; verify the two cost scenarios.
+- [x] 2.1 The transport returns the token numbers of an answer, also of a cut-off one; verify with a fake SDK.
+- [x] 2.2 The client adds up tokens and prices per prompt and logs one line per answer; verify the price scenarios, the cached answer and the failed request with literal values.
+- [x] 2.3 The request limit, checked and counted in one locked step, with one warning; verify the limit, retry, zero and parallel scenarios.
+- [x] 2.4 The cost limit with its warning; verify the two cost scenarios.
 
 ## 3. The run report and documentation
 

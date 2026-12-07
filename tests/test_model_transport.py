@@ -17,6 +17,7 @@ from esgcheck.model.client import (
     Answer,
     KeyRejectedError,
     ModelError,
+    Reply,
     Request,
     RetryableError,
     Unavailable,
@@ -40,9 +41,16 @@ class Block:
 
 
 @dataclass
+class Usage:
+    input_tokens: int = 1000
+    output_tokens: int = 500
+
+
+@dataclass
 class Response:
     content: list[Block]
     stop_reason: str = "end_turn"
+    usage: Usage = field(default_factory=Usage)
 
 
 @dataclass
@@ -70,9 +78,9 @@ def transport_for(outcome: Response | Exception) -> tuple[AnthropicTransport, Fa
 def test_the_request_is_an_image_block_then_the_prompt_text() -> None:
     transport, messages = transport_for(Response([Block("text", "page text")]))
 
-    text = transport.send(REQUEST)
+    reply = transport.send(REQUEST)
 
-    assert text == "page text"
+    assert reply == Reply("page text", 1000, 500)
     [call] = messages.calls
     assert call["model"] == "claude-test-model"
     assert call["max_tokens"] == 777
@@ -95,14 +103,16 @@ def test_text_blocks_are_joined_and_other_blocks_ignored() -> None:
         Response([Block("text", "one"), Block("thinking", "hmm"), Block("text", "two")])
     )
 
-    assert transport.send(REQUEST) == "one\ntwo"
+    assert transport.send(REQUEST).text == "one\ntwo"
 
 
 def test_an_answer_cut_off_by_the_token_limit_is_an_error() -> None:
     transport, _ = transport_for(Response([Block("text", "half a pa")], stop_reason="max_tokens"))
 
-    with pytest.raises(ModelError, match="cut off"):
+    with pytest.raises(ModelError, match="cut off") as caught:
         transport.send(REQUEST)
+
+    assert (caught.value.input_tokens, caught.value.output_tokens) == (1000, 500)
 
 
 @pytest.mark.parametrize("code", [401, 403])
@@ -215,7 +225,7 @@ TEXT_REQUEST = Request(
 def test_a_text_request_is_the_prompt_as_system_and_the_input_as_the_user_message() -> None:
     transport, messages = transport_for(Response([Block("text", '{"title": "x"}')]))
 
-    text = transport.send(TEXT_REQUEST)
+    text = transport.send(TEXT_REQUEST).text
 
     assert text == '{"title": "x"}'
     [call] = messages.calls

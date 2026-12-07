@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from esgcheck.catalogue.card import Card
+from esgcheck.log import log_cause
 from esgcheck.model.client import JsonAnswer, ModelClient
 from esgcheck.model.prompts import load_prompt
 from esgcheck.settings import Settings
@@ -87,7 +88,12 @@ def identify_company(
     prompt = load_prompt(settings.catalogue_company_prompt_version)
     result = model.ask_json(prompt, _request_text(counts), COMPANY_SCHEMA, check_company)
     if not isinstance(result, JsonAnswer):
-        logger.warning("the company of the data room could not be identified (%s)", result.reason)
+        log_cause(
+            logger,
+            result.reason,
+            "the company of the data room could not be identified (%s)",
+            result.reason,
+        )
         return None
     answer = result.value
     assert isinstance(answer, dict)  # the check has accepted it

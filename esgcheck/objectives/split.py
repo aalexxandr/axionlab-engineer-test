@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from esgcheck.documents import refused_by_limit
 from esgcheck.model.client import ModelClient, Unavailable
 from esgcheck.objectives.fallback import split_by_model
 from esgcheck.objectives.model import Objective, ObjectivesFile, Parts, SplitMethod, block
@@ -131,6 +132,8 @@ def split_objectives(
             cause = "the model split found none"
         method = "model" if found.objectives else "none"
         if not found.objectives:
+            if refused_by_limit(cause):  # the client's warning has already named the limit
+                cause = "a limit of the run refused the model split"
             logger.warning("no objectives were found: %s; %s", problem, cause)
     years = data_years(found.counting_rules, settings.default_data_years, logger)
     return ObjectivesFile(found.objectives, found.counting_rules, found.definitions, years, method)
