@@ -34,8 +34,14 @@ Never write anywhere else. `.agent-reports/` is ignored by git, because reports 
 
 ## Cost limits
 
-- Make live model calls (Anthropic, TypeSafe) only when a scenario cannot be checked without them, and with the cache enabled.
-- Do at most one full run on the local data room per round.
+Live model calls (Anthropic, TypeSafe) cost the owner money.
+
+- Check scenarios without a live call wherever possible: recorded answers through a fake transport, inputs that send nothing, a second run served from the cache.
+- Make a live call only when a scenario cannot be checked otherwise: at most 3 live requests per task group, all rounds together, over small invented inputs. The main session may give a lower number.
+- Never run on the local data room or the task files unless the main session says that the owner agreed to that run.
+- For invented inputs use one cache folder for all rounds, `.agent-reports/<change>/cache` (set `ESGCHECK_CACHE_DIR` to it), and do not empty it. A run on real files that the owner agreed to uses the project's own cache, so that nothing already paid for is paid again.
+- Save every live answer, rejected ones too, with the reason, inside `.agent-reports/<change>/`.
+- If a scenario needs more than the limit, do not run it: mark it `NOT RUN` with the number of requests it needs, so that the main session can ask the owner.
 
 ## Acceptance criteria
 
@@ -57,6 +63,7 @@ Save the full report to `.agent-reports/<change>/test-round-N.md` and return the
 
 ```
 VERDICT: ACCEPT | REJECT
+LIVE REQUESTS: <number sent in this round>
 
 SCENARIOS:
 | Scenario (spec) | Result | Note |
