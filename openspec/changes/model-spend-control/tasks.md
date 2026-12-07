@@ -18,7 +18,8 @@
 - [x] 3.1 The `spend:` lines of a run, in total and per prompt; verify with `main` and an injected transport, with and without a key.
 - [x] 3.2 A run stopped by a limit writes its CSV and ends with exit code 0; verify the scenario with an empty cache.
 - [x] 3.3 Describe the lines, the limits and the free check run (`0`) in `README.md`, and replace the sentence in the spending section of `CLAUDE.md` that says no limit exists; verify the README example command settings against `.env.example`.
-- [ ] 3.4 Live check, at most 3 requests over an invented data room with `ESGCHECK_MAX_MODEL_REQUESTS=3`: the log shows real token numbers, a plausible price and no fourth request. Record the requests and the cost.
+- [x] 3.4 Live check, at most 3 requests over an invented data room with `ESGCHECK_MAX_MODEL_REQUESTS=3`: the log shows real token numbers, a plausible price and no fourth request. Record the requests and the cost.
+  - Done 2026-12-07: 3 requests (1 scan, 2 cards), estimated $0.0146, 2 refused; the logged prices match a hand calculation from the token numbers. A second run with the request limit 0 sent nothing and used the 3 cached answers.
 
 ## Workflow follow-up
 
