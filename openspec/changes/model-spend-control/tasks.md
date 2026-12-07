@@ -2,9 +2,9 @@
 
 ## 1. Settings
 
-- [ ] 1.1 The two limits and four prices with their defaults and overrides; verify with settings tests that start failing.
-- [ ] 1.2 Reject values that are not finite numbers of zero or more, and a request limit that is not whole; verify each bad value names its variable.
-- [ ] 1.3 Add the six variables to `.env.example`, with a note that a changed model ID needs changed prices; verify `tests/test_env_example.py` passes.
+- [x] 1.1 The two limits and four prices with their defaults and overrides; verify with settings tests that start failing.
+- [x] 1.2 Reject values that are not finite numbers of zero or more, and a request limit that is not whole; verify each bad value names its variable.
+- [x] 1.3 Add the six variables to `.env.example`, with a note that a changed model ID needs changed prices; verify `tests/test_env_example.py` passes.
 
 ## 2. Counting and limits in the model layer
 
