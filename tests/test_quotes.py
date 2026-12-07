@@ -1,7 +1,9 @@
 """The strict quote check: a quote is found in a unit of its document, by text and by value."""
 
+import pytest
+
 from esgcheck.documents import Document, Unit
-from esgcheck.quotes import date_in_text, find_quote_unit, locate_quote
+from esgcheck.quotes import date_in_text, find_quote_unit, locate_quote, quote_in_markdown
 
 
 def doc(*texts: str) -> Document:
@@ -114,3 +116,21 @@ def test_the_unit_that_holds_the_quote_is_given_even_when_an_address_repeats() -
     unit = find_quote_unit(document, "page 1", "closed on 14 may 2024.")
 
     assert unit is units[1]
+
+
+@pytest.mark.parametrize(
+    ("quoted", "expected"),
+    [
+        ("PROOF: the water meter report", True),
+        ("The `water` meter_report", False),  # `_` is removed, so two words become one
+        ("proof:  The water\nmeter report", True),
+        ("the water meter report of 14.05.2024", True),
+        ("the water meter bill", False),
+        ("", False),
+        ("**", False),
+    ],
+)
+def test_a_quote_is_found_in_markdown_text(quoted: str, expected: bool) -> None:
+    text = "- **Proof:** The water meter report of 14 May 2024, with mains"
+
+    assert quote_in_markdown(quoted, text) is expected

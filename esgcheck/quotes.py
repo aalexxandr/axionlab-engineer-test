@@ -5,6 +5,8 @@ numbers and dates inside the quote are compared by value, so `14 May 2024` match
 Everything else must match exactly. Stage 5 brings a fuzzy matcher for OCR noise.
 """
 
+import re
+
 from esgcheck.documents import Document, Unit
 from esgcheck.values import Value, find_values
 
@@ -39,6 +41,22 @@ def _in_text(quote: str, text: str) -> bool:
         ):
             return True
     return False
+
+
+_EMPHASIS = re.compile(r"[*_`]")
+
+
+def without_emphasis(text: str) -> str:
+    """The text without the Markdown emphasis markers `*`, `_` and backtick."""
+    return _EMPHASIS.sub("", text)
+
+
+def quote_in_markdown(quote: str, text: str) -> bool:
+    """True when `quote` is in a Markdown text, whatever the emphasis markers of either."""
+    wanted = normalise(without_emphasis(quote))
+    if not any(character.isalnum() for character in wanted):  # `.` proves nothing
+        return False
+    return _in_text(wanted, normalise(without_emphasis(text)))
 
 
 def find_quote_unit(document: Document, address: str, quote: str) -> Unit | None:
