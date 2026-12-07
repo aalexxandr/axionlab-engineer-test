@@ -6,7 +6,7 @@ from fakes import ScriptedTransport, Sleeps
 from pdfs import write_pdf
 
 from esgcheck.cli import main
-from esgcheck.model.client import ModelError, Transport
+from esgcheck.model.client import ModelError, Request, Transport
 
 HEADER_LINE = "objective_no,year,status,value,proving_document,confidence,reason\n"
 FAKE_KEY = {"ANTHROPIC_API_KEY": "test-key-123"}
@@ -34,6 +34,11 @@ def run(
         sleep=Sleeps(),
     )
     return Run(code, err.getvalue())
+
+
+def page_requests(transport: ScriptedTransport) -> list[Request]:
+    """The requests that transcribe a page: the catalogue and perimeter use the same transport."""
+    return [request for request in transport.requests if request.image_png is not None]
 
 
 @pytest.fixture
@@ -84,7 +89,7 @@ def test_a_scanned_page_with_a_key_is_transcribed_and_counted(work: Path) -> Non
     result = run(work, FAKE_KEY, transport)
 
     assert result.code == 0
-    assert len(transport.requests) == 1
+    assert len(page_requests(transport)) == 1
     summary = [line for line in result.err.splitlines() if line.startswith("info: extraction:")]
     assert "scanned 1 (recognised 1, not recognised 0)" in summary[0]
     assert summary[0].endswith("calls 1 | cached 0")
@@ -101,7 +106,7 @@ def test_the_cache_lives_under_the_working_folder_and_a_second_run_makes_no_call
     result = run(work, FAKE_KEY, second)
 
     assert (work / ".cache" / "model").is_dir()
-    assert second.requests == []
+    assert page_requests(second) == []
     assert "calls 0 | cached 1" in result.err
 
 
