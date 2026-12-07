@@ -22,6 +22,14 @@ _Item = TypeVar("_Item")
 _Result = TypeVar("_Result")
 
 
+def failed_with(status: int) -> str:
+    """The message of a request that failed with this HTTP status."""
+    return f"request failed (HTTP {status})"
+
+
+BAD_REQUEST = failed_with(400)  # also what the API answers to a schema it refuses
+
+
 class RetryableError(Exception):
     """A temporary failure: rate limit, overload, server error or connection error."""
 
@@ -164,6 +172,7 @@ class ModelClient:
         self._budget = budget or Budget(settings, logger)
         self._lock = threading.Lock()  # guards the counters and the rejected-key switch
         self._key_rejected = False
+        self._refused_schemas: set[str] = set()  # sent as text for the rest of the run
         self.calls = 0
         self.cached = 0
 
@@ -185,6 +194,10 @@ class ModelClient:
         if isinstance(result, Answer):
             self._cache.put(key, model, prompt.version, result.text)
         return result
+
+    @property
+    def has_key(self) -> bool:
+        return self._transport is not None
 
     @property
     def spend(self) -> Spend:
@@ -283,9 +296,20 @@ class ModelClient:
             request = self._text_request(prompt, text, schema, structured, shared, long)
             return self._json(request, check)
 
+        described = json.dumps(schema, sort_keys=True)
+        structured = structured and described not in self._refused_schemas
         results: list[JsonResult] = []
         for item in items:
             result, answered = ask(item)
+            if structured and result == Unavailable(BAD_REQUEST):
+                structured = False  # the API may have refused the schema: try it as text
+                result, answered = ask(item)
+                if answered:
+                    with self._lock:
+                        self._refused_schemas.add(described)
+                    self._logger.warning("the answer schema was refused and is sent as text")
+                else:
+                    structured = True
             results.append(result)
             if answered:
                 break

@@ -26,10 +26,10 @@
 
 ## 4. Suggestions, extraction run and completeness
 
-- [ ] 4.1 Catalogue suggestion request and `evidence_candidates_v1`; verify by the three suggestion scenarios
-- [ ] 4.2 `evidence_extract_v1` and one request per objective, with the size limit fallback; verify by the request-content and limit scenarios
-- [ ] 4.3 Unavailable objectives; verify by the failed-extraction and no-key scenarios
-- [ ] 4.4 Completeness and the one follow-up; verify by the three candidate scenarios
+- [x] 4.1 Catalogue suggestion request and `evidence_candidates_v1`; verify by the three suggestion scenarios
+- [x] 4.2 `evidence_extract_v1` and one request per objective, with the size limit fallback; verify by the request-content and limit scenarios
+- [x] 4.3 Unavailable objectives; verify by the failed-extraction and no-key scenarios
+- [x] 4.4 Completeness and the one follow-up; verify by the three candidate scenarios
 - [ ] 4.5 Live mechanics check, at most 3 requests over an invented room: suggestion, extraction, quotes survive the check
 
 ## 5. Jev client

@@ -423,3 +423,18 @@ def test_another_error_inside_a_stream_is_a_plain_error() -> None:
         transport.send(LONG_REQUEST)
 
     assert not isinstance(caught.value, RetryableError | KeyRejectedError)
+
+
+@pytest.mark.parametrize(
+    ("stop_reason", "said"),
+    [("refusal", "declined to answer"), ("model_context_window_exceeded", "context window")],
+)
+def test_an_answer_that_cannot_be_used_is_an_error_not_a_second_try(
+    stop_reason: str, said: str
+) -> None:
+    transport, _ = transport_for(Response([Block("text", "")], stop_reason=stop_reason))
+
+    with pytest.raises(ModelError, match=said) as caught:
+        transport.send(TEXT_REQUEST)
+
+    assert (caught.value.input_tokens, caught.value.output_tokens) == (1000, 500)

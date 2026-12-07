@@ -79,3 +79,21 @@ class Coverage:
     element: str
     year: int
     state: State
+
+
+@dataclass(frozen=True)
+class ObjectiveEvidence:
+    """What was found for one objective.
+
+    `unavailable` means that nothing is known, with the `cause`: it is never the same as an
+    extraction that found no facts.
+    """
+
+    number: str  # as written in the objectives file
+    status: Literal["extracted", "unavailable"]
+    cause: str = ""
+    facts: tuple[Fact, ...] = ()
+    discarded: tuple[Discarded, ...] = ()
+    contradictions: tuple[Contradiction, ...] = ()
+    coverage: tuple[Coverage, ...] = ()
+    unanswered: tuple[Candidate, ...] = ()  # candidates no answer used or rejected

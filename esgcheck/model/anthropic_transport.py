@@ -14,6 +14,7 @@ from esgcheck.model.client import (
     Reply,
     Request,
     RetryableError,
+    failed_with,
 )
 from esgcheck.settings import Secret
 
@@ -21,6 +22,11 @@ _REJECTED = (401, 403)
 _NOT_FOUND = 404
 _RETRYABLE_STATUS = 429  # and every 5xx, 529 (overloaded) included
 _STREAM_BEGAN = 200  # an error inside a stream keeps the status the stream began with
+# Stop reasons of an answer that is of no use and would be the same a second time.
+_UNUSABLE = {
+    "refusal": "the model declined to answer",
+    "model_context_window_exceeded": "the request is larger than the model's context window",
+}
 _RETRYABLE_IN_STREAM = ("overloaded_error", "api_error", "rate_limit_error", "timeout_error")
 
 
@@ -57,7 +63,7 @@ class AnthropicTransport:
                 raise RetryableError(f"HTTP {status}") from None
             if status == _NOT_FOUND:
                 raise ModelError("request failed (HTTP 404: model or endpoint not found)") from None
-            raise ModelError(f"request failed (HTTP {status})") from None
+            raise ModelError(failed_with(status)) from None
         except anthropic.APITimeoutError:
             raise RetryableError("the request timed out") from None
         except anthropic.APIConnectionError as error:  # also the timeout
@@ -69,6 +75,8 @@ class AnthropicTransport:
             usage.cache_creation_input_tokens or 0,
             usage.cache_read_input_tokens or 0,
         )
+        if response.stop_reason in _UNUSABLE:
+            raise ModelError(_UNUSABLE[response.stop_reason], *spent)
         if response.stop_reason == "max_tokens":
             variable = request.long.limit_variable if request.long else "ESGCHECK_MODEL_MAX_TOKENS"
             raise ModelError(f"the answer was cut off by the token limit ({variable})", *spent)

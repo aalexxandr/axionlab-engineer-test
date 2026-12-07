@@ -1,6 +1,11 @@
 """Synthetic documents and parsed objectives for the evidence tests."""
 
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
 from esgcheck.documents import Document, Unit
+from esgcheck.model.client import Request
 from esgcheck.objectives.model import (
     Condition,
     Element,
@@ -45,6 +50,7 @@ def objective(
     *conditions: Condition,
     text: str = "### 7. Water reuse",
     codes: tuple[str, ...] = (),
+    number: str = "7",
 ) -> Objective:
     parse = Parse(
         ReadingRule("period", None, None, None, QUOTE),
@@ -56,7 +62,7 @@ def objective(
         tuple(ReferenceCode(code, QUOTE) for code in codes),
         (),
     )
-    return Objective("7", "Water reuse", text, "parsed", "", parse)
+    return Objective(number, "Water reuse", text, "parsed", "", parse)
 
 
 def pages(path: str, *texts: str) -> Document:
@@ -101,3 +107,21 @@ def answer(
         "contradictions": contradictions or [],
         "rejected": rejected or [],
     }
+
+
+@dataclass
+class AnsweringModel:
+    """A transport whose answer depends on the request: `respond` gives a value or an error."""
+
+    respond: Callable[[Request], object]
+    requests: list[Request] = field(default_factory=list)
+
+    def send(self, request: Request) -> str:
+        self.requests.append(request)
+        answered = self.respond(request)
+        if isinstance(answered, Exception):
+            raise answered
+        return json.dumps(answered)
+
+    def sent(self, prompt_name: str) -> list[Request]:
+        return [r for r in self.requests if r.prompt.version.startswith(prompt_name)]
