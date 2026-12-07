@@ -6,8 +6,9 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from esgcheck.model.client import ModelClient
-from esgcheck.objectives.model import Objective, ObjectivesFile, SplitMethod
+from esgcheck.model.client import ModelClient, Unavailable
+from esgcheck.objectives.fallback import split_by_model
+from esgcheck.objectives.model import Objective, ObjectivesFile, Parts, SplitMethod, block
 from esgcheck.objectives.years import data_years
 from esgcheck.settings import Settings
 
@@ -56,10 +57,6 @@ def _is_definitions(title: str) -> bool:
     )
 
 
-def _text(lines: list[str], section: _Section) -> str:
-    return "\n".join(lines[section.start : section.end]).strip()
-
-
 def _find(
     lines: list[str],
     sections: list[_Section],
@@ -74,20 +71,11 @@ def _find(
             for objective in objectives
         )
         if apart and wanted(section.title):
-            return _text(lines, section)
+            return block(lines, section.start, section.end)
     return ""
 
 
-@dataclass(frozen=True)
-class _Parts:
-    """The objectives and the two sections, however they were found."""
-
-    objectives: tuple[Objective, ...]
-    counting_rules: str
-    definitions: str
-
-
-def _split_by_headings(lines: list[str]) -> tuple[_Parts, str]:
+def _split_by_headings(lines: list[str]) -> tuple[Parts, str]:
     """What the headings give, and why that is not a usable split (empty when it is one).
 
     The sections are kept when the split fails, so the data years can still be read from them.
@@ -104,11 +92,11 @@ def _split_by_headings(lines: list[str]) -> tuple[_Parts, str]:
     counting_rules = _find(lines, plain, _is_counting_rules, own)
     definitions = _find(lines, plain, _is_definitions, own)
     objectives = tuple(
-        Objective(match["number"], match["title"], _text(lines, section))
+        Objective(match["number"], match["title"], block(lines, section.start, section.end))
         for section, match in numbered
     )
     problem = _problem(objectives, counting_rules)
-    return _Parts(() if problem else objectives, counting_rules, definitions), problem
+    return Parts(() if problem else objectives, counting_rules, definitions), problem
 
 
 def _problem(objectives: tuple[Objective, ...], counting_rules: str) -> str:
@@ -127,12 +115,22 @@ def split_objectives(
 ) -> ObjectivesFile:
     """The objectives of the file, with its counting rules and definitions.
 
-    A file that cannot be split gives no objectives and a warning; the run goes on.
+    Code splits by headings; when that does not work, the model locates the parts. A file that
+    still cannot be split gives no objectives and a warning, and the run goes on.
     """
-    found, problem = _split_by_headings(text.splitlines())
+    lines = text.splitlines()
+    found, problem = _split_by_headings(lines)
     method: SplitMethod = "code"
     if problem:
-        logger.warning("no objectives were found: %s", problem)
-        method = "none"
+        by_model = split_by_model(lines, settings, model, logger)
+        if isinstance(by_model, Unavailable):
+            cause = by_model.reason
+        elif by_model.objectives:
+            found = by_model
+        else:  # the sections found by headings are kept, so the data years are still read
+            cause = "the model split found none"
+        method = "model" if found.objectives else "none"
+        if not found.objectives:
+            logger.warning("no objectives were found: %s; %s", problem, cause)
     years = data_years(found.counting_rules, settings.default_data_years, logger)
     return ObjectivesFile(found.objectives, found.counting_rules, found.definitions, years, method)

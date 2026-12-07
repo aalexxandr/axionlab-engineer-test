@@ -17,9 +17,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 3. Split fallback by the model
 
-- [ ] 3.1 Write the prompt `objectives_split_v1.md` and its schema with `prompt-engineering-patterns`: numbered lines in, line ranges out, `null` for a missing section, an invented example. Verify that it loads and that the settings check accepts its version.
-- [ ] 3.2 Test first, then code: the line-numbered request text, the range check (D3), and the split built from checked ranges through `ask_json`. Verify "File without headings", "Overlapping ranges twice" and "Range that does not start at its number" with a scripted transport.
-- [ ] 3.3 Test first, then code: a file over `objectives_max_input_chars` is not sent; the result is a `warning:` line and no objectives. Verify with a limit of `1000` and a 2000-character file without headings, and a recording transport that receives nothing.
+- [x] 3.1 Write the prompt `objectives_split_v1.md` and its schema with `prompt-engineering-patterns`: numbered lines in, line ranges out, `null` for a missing section, an invented example. Verify that it loads and that the settings check accepts its version.
+- [x] 3.2 Test first, then code: the line-numbered request text, the range check (D3), and the split built from checked ranges through `ask_json`. Verify "File without headings", "Overlapping ranges twice" and "Range that does not start at its number" with a scripted transport.
+- [x] 3.3 Test first, then code: a file over `objectives_max_input_chars` is not sent; the result is a `warning:` line and no objectives. Verify with a limit of `1000` and a 2000-character file without headings, and a recording transport that receives nothing.
 
 ## 4. The parse: data model, checks and per-year dates (code only)
 
