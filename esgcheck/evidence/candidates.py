@@ -2,17 +2,13 @@
 
 import math
 import re
-import unicodedata
 from collections.abc import Sequence
 
 from esgcheck.documents import BUSINESS_ID, Document
 from esgcheck.evidence.model import Candidate
+from esgcheck.evidence.words import fold, word_pattern
 from esgcheck.objectives.model import Condition, Objective, ReferenceCode
 from esgcheck.quotes import without_emphasis
-
-# From this length a keyword matches anywhere in a word, so that the parts of a compound word are
-# found; a shorter one only at the start of a word, so that it does not hit every name.
-_INSIDE_WORDS = 5
 
 _ONE_CODE = rf"(?<![\w.]){BUSINESS_ID}(?!\w|\.\w)"
 _CODE = re.compile(_ONE_CODE, re.ASCII)
@@ -25,22 +21,10 @@ _GAP = r"[ \t\u00a0\u202f]*"
 _RANGE = re.compile(rf"({_ONE_CODE})(?={_GAP}(?:\bto\b|[-\u2013]){_GAP}({_ONE_CODE}))", re.ASCII)
 
 
-def _normalise(text: str) -> str:
-    """Casefolded, without accents, with runs of white space as one space."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return " ".join(plain.split()).casefold()
-
-
-def _pattern(keyword: str) -> re.Pattern[str]:
-    start = r"(?<!\w)" if len(keyword) < _INSIDE_WORDS else ""
-    return re.compile(start + re.escape(keyword))
-
-
 def _patterns(condition: Condition) -> list[re.Pattern[str]]:
     """One pattern per distinct keyword, whatever its language."""
-    words = (_normalise(word) for language in condition.keywords.values() for word in language)
-    return [_pattern(word) for word in dict.fromkeys(words) if word]
+    words = (fold(word) for language in condition.keywords.values() for word in language)
+    return [word_pattern(word) for word in dict.fromkeys(words) if word]
 
 
 def _ranked(
@@ -114,7 +98,7 @@ def find_fragments(
             candidate = Candidate(document.path, unit.address)
             if unit.business_id is not None and unit.business_id.casefold() in codes:
                 named.append(candidate)
-            units.append((candidate, _normalise(unit.text)))
+            units.append((candidate, fold(unit.text)))
     taken = set(named)
     return {
         condition.id: (*named, *_keyword_matches(condition, units, taken)[:cap])

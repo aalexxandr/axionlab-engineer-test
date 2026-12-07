@@ -57,3 +57,47 @@ def objective(
         (),
     )
     return Objective("7", "Water reuse", text, "parsed", "", parse)
+
+
+def pages(path: str, *texts: str) -> Document:
+    """A PDF document with one page per text, addressed `page 1`, `page 2`, ..."""
+    units = tuple(
+        Unit(f"page {number}", text, "text_layer") for number, text in enumerate(texts, start=1)
+    )
+    return Document(path, "0" * 64, "pdf", units)
+
+
+def fact(**changed: object) -> dict[str, object]:
+    """One fact of an extraction answer: by default, that of the row `Water reused;310;m3`."""
+    return {
+        "id": "f1",
+        "condition": "c1",
+        "year": 2022,
+        "elements": ["e1.1"],
+        "statement": "310 m3 of water was reused",
+        "document": "D1",
+        "address": "row 1",
+        "quote": "Water reused;310;m3",
+        "stance": "supports",
+        "matches_evidence": True,
+        "match_reason": "a row of the water register",
+        "company": "yes",
+        "producer": "company",
+        "event_date": None,
+        "external_norm": None,
+        "estimate": False,
+        "number": None,
+        **changed,
+    }
+
+
+def answer(
+    *facts: dict[str, object],
+    contradictions: list[dict[str, object]] | None = None,
+    rejected: list[dict[str, object]] | None = None,
+) -> dict[str, object]:
+    return {
+        "facts": list(facts),
+        "contradictions": contradictions or [],
+        "rejected": rejected or [],
+    }

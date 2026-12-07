@@ -18,11 +18,11 @@
 
 ## 3. Facts and their checks
 
-- [ ] 3.1 Data model and the data-room text with document identifiers; verify the rendered text of a synthetic room, equal between two builds
-- [ ] 3.2 Answer schema and shape check (unknown identifiers fail the answer); verify by the unknown-condition scenario
-- [ ] 3.3 Quote and number checks, address correction, discarded facts; verify by the four quote scenarios
-- [ ] 3.4 Event dates, estimate markers, reliability, `company_conflict`, number roles; verify by their scenarios
-- [ ] 3.5 Coverage per element and year; verify by the coverage scenarios
+- [x] 3.1 Data model and the data-room text with document identifiers; verify the rendered text of a synthetic room, equal between two builds
+- [x] 3.2 Answer schema and shape check (unknown identifiers fail the answer); verify by the unknown-condition scenario
+- [x] 3.3 Quote and number checks, address correction, discarded facts; verify by the four quote scenarios
+- [x] 3.4 Event dates, estimate markers, reliability, `company_conflict`, number roles; verify by their scenarios
+- [x] 3.5 Coverage per element and year; verify by the coverage scenarios
 
 ## 4. Suggestions, extraction run and completeness
 
