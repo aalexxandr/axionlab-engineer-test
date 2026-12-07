@@ -6,6 +6,10 @@ from typing import Literal
 Kind = Literal["pdf", "xlsx", "csv"]
 Source = Literal["text_layer", "ocr", "cell", "csv_row"]
 
+# The shape of a business number such as `4.1.2` or `T.3`. Each part is at most three characters;
+# this keeps dates such as `12.03.2024` from being taken for one.
+BUSINESS_ID = r"(?:[A-Za-z]{1,3}|\d{1,3})(?:\.\d{1,3})+"
+
 BLANK = "blank"
 NOT_RECOGNIZED = "not_recognized"
 NUMBERS_UNVERIFIED = "numbers_unverified"

@@ -2,10 +2,10 @@
 
 ## 1. Candidates found by code
 
-- [ ] 1.1 Keyword search over pages and rows (normalisation, substring and word-start match); verify by the failing-first tests of "Keyword fragments are found by code"
-- [ ] 1.2 Rarity ranking and `candidate_cap`; verify by the two ranking scenarios
-- [ ] 1.3 Metric codes from the objective text, ranges and parse codes; verify by the three code scenarios
-- [ ] 1.4 Record the matching limits (English range words, word forms) in `KNOWN_LIMITATIONS.md`; verify the entry is there
+- [x] 1.1 Keyword search over pages and rows (normalisation, substring and word-start match); verify by the failing-first tests of "Keyword fragments are found by code"
+- [x] 1.2 Rarity ranking and `candidate_cap`; verify by the two ranking scenarios
+- [x] 1.3 Metric codes from the objective text, ranges and parse codes; verify by the three code scenarios
+- [x] 1.4 Record the matching limits (English range words, word forms) in `KNOWN_LIMITATIONS.md`; verify the entry is there
 
 ## 2. Model layer: shared cached part, long answers, spend
 
