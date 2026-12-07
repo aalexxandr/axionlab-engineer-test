@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from esgcheck.log import FieldFormatter
+from esgcheck.model.budget import Budget
 from esgcheck.model.cache import DiskCache
 from esgcheck.model.client import ModelClient, Request, Transport
 from esgcheck.settings import Settings
@@ -59,7 +60,8 @@ def model_client(
     transport: Transport | None,
     logger: logging.Logger,
     sleep: Sleeps | None = None,
+    budget: Budget | None = None,
 ) -> ModelClient:
     """A client over a fake transport, with the cache folder inside `settings.cache_dir`."""
     cache = DiskCache(Path(settings.cache_dir) / "model", logger)
-    return ModelClient(settings, transport, cache, logger, sleep or Sleeps())
+    return ModelClient(settings, transport, cache, logger, sleep or Sleeps(), budget)

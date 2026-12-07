@@ -89,8 +89,13 @@ def extraction_text(
     listed: Sequence[Entry],
     *,
     follow_up: bool = False,
+    look_for: Sequence[str] = (),
 ) -> str:
-    """The task about one objective; `follow_up` asks only about the candidates listed."""
+    """The task about one objective.
+
+    `follow_up` asks only about the candidates listed; `look_for` names the gaps for which the
+    documents are read again.
+    """
     lines = [f"## Objective {objective.number}", objective.text]
     lines += asked_text(parse)
     lines += _years(parse, years)
@@ -101,6 +106,13 @@ def extraction_text(
             "An earlier answer passed them over. Give the facts they hold and reject each one "
             "that holds none. Give no other facts.",
         ]
+    if look_for:
+        lines += [
+            "## Look again for",
+            "The documents above may hold what is still missing. Give the facts they hold about "
+            "these gaps, and reject each candidate that holds none.",
+        ]
+        lines += [f"- {gap}" for gap in look_for]
     lines.append("## Candidates")
     for name, candidate, conditions in listed:
         where = candidate.address or "whole document"

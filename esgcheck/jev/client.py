@@ -7,11 +7,11 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from esgcheck.documents import Document, addressed_units
+from esgcheck.documents import Document, pack, text_parts
 from esgcheck.model.budget import Budget
 from esgcheck.model.cache import DiskCache
 from esgcheck.model.client import (
@@ -63,37 +63,6 @@ def _probability(value: object) -> float | None:
     return float(value) if 0.0 <= value <= 1.0 else None  # NaN fails the comparison
 
 
-def _states(document: Document, limit: int) -> list[str]:
-    """The text of the document, split between pages or rows into parts within `limit`.
-
-    A page or row longer than the limit is a part of its own: it is never cut.
-    """
-    states: list[list[str]] = []
-    length = 0
-    for line in addressed_units(document):
-        if states and length + 1 + len(line) <= limit:
-            states[-1].append(line)
-            length += 1 + len(line)
-        else:
-            states.append([line])
-            length = len(line)
-    return ["\n".join(lines) for lines in states]
-
-
-def _batches(questions: Sequence[str], room: int) -> Iterator[list[str]]:
-    """The questions in groups of at most `room` characters, one question at least."""
-    batch: list[str] = []
-    length = 0
-    for question in questions:
-        if batch and length + len(question) > room:
-            yield batch
-            batch, length = [], 0
-        batch.append(question)
-        length += len(question)
-    if batch:
-        yield batch
-
-
 class JevClient:
     def __init__(
         self,
@@ -134,14 +103,14 @@ class JevClient:
         limit = min(
             self._settings.jev_max_state_chars, self._settings.jev_max_request_chars - longest
         )
-        states = _states(document, limit)
+        states = text_parts(document, limit)
         if not states:
             return Unavailable("the document has no text")
         highest = dict.fromkeys(questions, 0.0)
         for state in states:
             known = self._cached(state, list(highest))
             missing = [question for question in highest if question not in known]
-            for batch in _batches(missing, self._settings.jev_max_request_chars - len(state)):
+            for batch in pack(missing, len, self._settings.jev_max_request_chars - len(state)):
                 answered = self._send(transport, state, batch)
                 if isinstance(answered, Unavailable):
                     return answered

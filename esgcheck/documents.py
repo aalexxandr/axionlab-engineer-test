@@ -1,5 +1,6 @@
 """The data model of extraction: addressed text units, documents and the extraction report."""
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -52,6 +53,33 @@ class Document:
 def addressed_units(document: Document) -> list[str]:
     """Each page or row that has text, after its address: how a model is shown a document."""
     return [f"[{unit.address}] {unit.text}" for unit in document.units if unit.text.strip()]
+
+
+def pack[Item](
+    items: Sequence[Item], size: Callable[[Item], int], limit: int, separator: int = 0
+) -> list[list[Item]]:
+    """The items grouped in order, each group within `limit` with its separators.
+
+    An item larger than the limit is a group of its own.
+    """
+    groups: list[list[Item]] = []
+    length = 0
+    for item in items:
+        if groups and length + separator + size(item) <= limit:
+            groups[-1].append(item)
+            length += separator + size(item)
+        else:
+            groups.append([item])
+            length = size(item)
+    return groups
+
+
+def text_parts(document: Document, limit: int) -> list[str]:
+    """The text of the document, split between pages or rows into parts within `limit`.
+
+    A page or row longer than the limit is a part of its own: it is never cut.
+    """
+    return ["\n".join(lines) for lines in pack(addressed_units(document), len, limit, 1)]
 
 
 @dataclass(frozen=True)

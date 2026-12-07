@@ -42,11 +42,11 @@
 
 ## 6. Absence check
 
-- [ ] 6.1 Collect open questions per element, condition and year; verify by the "what is checked" scenarios
-- [ ] 6.2 Jev over every document and the threshold; verify by its three scenarios
-- [ ] 6.3 Re-read of flagged documents and recomputed coverage; verify by the three re-read scenarios
-- [ ] 6.4 Batch scan with `absence_scan_v1` when Jev cannot; verify by the no-key and partial-failure scenarios
-- [ ] 6.5 `absent` versus `unconfirmed`, unread files; verify by their scenarios and the "left out of the suggestions" test
+- [x] 6.1 Collect open questions per element, condition and year; verify by the "what is checked" scenarios
+- [x] 6.2 Jev over every document and the threshold; verify by its three scenarios
+- [x] 6.3 Re-read of flagged documents and recomputed coverage; verify by the three re-read scenarios
+- [x] 6.4 Batch scan with `absence_scan_v1` when Jev cannot; verify by the no-key and partial-failure scenarios
+- [x] 6.5 `absent` versus `unconfirmed`, unread files; verify by their scenarios and the "left out of the suggestions" test
 
 ## 7. Run, report and documents
 

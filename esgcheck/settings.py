@@ -93,6 +93,7 @@ class Settings:
     reread_max_input_chars: int = 200_000
     evidence_candidates_prompt_version: str = "evidence_candidates_v1"
     evidence_extract_prompt_version: str = "evidence_extract_v1"
+    absence_scan_prompt_version: str = "absence_scan_v1"
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
@@ -411,6 +412,9 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         ),
         evidence_extract_prompt_version=_prompt_version(
             env, "evidence_extract_prompt_version", defaults.evidence_extract_prompt_version
+        ),
+        absence_scan_prompt_version=_prompt_version(
+            env, "absence_scan_prompt_version", defaults.absence_scan_prompt_version
         ),
         keyword_languages=_languages(env, "keyword_languages", defaults.keyword_languages),
         default_data_years=_years(env, "default_data_years", defaults.default_data_years),

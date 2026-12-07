@@ -10,7 +10,13 @@ from esgcheck.evidence.answer import ANSWER_SCHEMA, Known, check_answer
 from esgcheck.evidence.candidates import find_fragments
 from esgcheck.evidence.coverage import coverage
 from esgcheck.evidence.facts import Checked, check_facts
-from esgcheck.evidence.model import Candidate, Contradiction, Fact, ObjectiveEvidence
+from esgcheck.evidence.model import (
+    DATE_NOT_IN_SOURCE,
+    Candidate,
+    Contradiction,
+    Fact,
+    ObjectiveEvidence,
+)
 from esgcheck.evidence.request import Entry, extraction_text
 from esgcheck.evidence.room import DataRoom, build_data_room
 from esgcheck.evidence.suggest import suggest_documents
@@ -25,6 +31,7 @@ from esgcheck.model.client import (
 from esgcheck.model.prompts import Prompt, load_prompt
 from esgcheck.objectives.model import Objective, ObjectivesFile, Parse
 from esgcheck.perimeter.model import Perimeter
+from esgcheck.quotes import normalise
 from esgcheck.settings import Settings
 
 
@@ -54,7 +61,7 @@ def _candidates(
     return [(candidate, tuple(dict.fromkeys(ids))) for candidate, ids in conditions.items()]
 
 
-def _used(candidate: Candidate, facts: Sequence[Fact]) -> bool:
+def used(candidate: Candidate, facts: Sequence[Fact]) -> bool:
     return any(
         fact.path == candidate.path and candidate.address in ("", fact.address) for fact in facts
     )
@@ -64,7 +71,7 @@ def _passed_over(task: _Task) -> list[Entry]:
     return [
         (name, candidate, conditions)
         for name, candidate, conditions in task.listed
-        if name not in task.rejected and not _used(candidate, task.checked.facts)
+        if name not in task.rejected and not used(candidate, task.checked.facts)
     ]
 
 
@@ -74,22 +81,69 @@ def _key(fact: Fact) -> tuple[object, ...]:
     return fact.condition, fact.year, fact.path, fact.address, fact.quote, number
 
 
-def _merged(first: Checked, second: Checked) -> Checked:
-    """The follow-up's findings added to those of the first answer, without repeats.
+def _same(first: Fact, second: Fact) -> bool:
+    """One fact given twice: also when one answer quoted a longer part of the place."""
+    if (_key(first)[:4], _key(first)[5]) != (_key(second)[:4], _key(second)[5]):
+        return False
+    if {first.stance, second.stance} == {"supports", "contradicts"}:
+        return False  # one place can say both, and neither may swallow the other
+    one, other = normalise(first.quote), normalise(second.quote)
+    return one in other or other in one
 
-    To name an earlier fact in a contradiction the follow-up has to give it again, so its
+
+def _joined(first: Fact, second: Fact) -> Fact:
+    """The earlier fact with what the later copy adds to it.
+
+    A copy that takes the document for the kind the evidence line asks for beats one that does
+    not; between two alike, the evidence elements of both stand. A stance beats `neutral`, and
+    a date or an estimate mark that either copy found stays.
+    """
+    elements = tuple(dict.fromkeys(first.elements + second.elements))
+    match_reason = first.match_reason
+    if first.matches_evidence != second.matches_evidence:
+        better = first if first.matches_evidence else second
+        elements, match_reason = better.elements, better.match_reason
+    event_date = first.event_date or second.event_date
+    marks = first.marks | second.marks
+    return replace(
+        first,
+        elements=elements,
+        matches_evidence=first.matches_evidence or second.matches_evidence,
+        match_reason=match_reason,
+        stance=second.stance if first.stance == "neutral" else first.stance,
+        estimate=first.estimate or second.estimate,
+        event_date=event_date,
+        marks=marks - {DATE_NOT_IN_SOURCE} if event_date else marks,
+    )
+
+
+def merged(first: Checked, second: Checked) -> Checked:
+    """The findings of a later answer added to those of an earlier one, without repeats.
+
+    To name an earlier fact in a contradiction a later answer has to give it again, so its
     contradictions are pointed at the facts that are kept.
     """
-    kept = {_key(fact): fact for fact in first.facts}
     facts = list(first.facts)
+    now: list[int] = []  # for each later fact, where it is kept
     for fact in second.facts:
-        if _key(fact) not in kept:
-            kept[_key(fact)] = fact
+        place = next((at for at, kept in enumerate(facts) if _same(kept, fact)), None)
+        if place is None:
+            place = len(facts)
             facts.append(fact)
-    contradictions = list(first.contradictions)
-    joined = [set(item.facts) for item in contradictions]
-    for item in second.contradictions:
-        members = tuple(dict.fromkeys(kept[_key(fact)] for fact in item.facts))
+        else:
+            facts[place] = _joined(facts[place], fact)
+        now.append(place)
+
+    def kept_as(fact: Fact) -> Fact:
+        """The kept fact for one of an earlier or the later answer."""
+        if fact in second.facts:
+            return facts[now[second.facts.index(fact)]]
+        return facts[first.facts.index(fact)]
+
+    contradictions: list[Contradiction] = []
+    joined: list[set[Fact]] = []
+    for item in (*first.contradictions, *second.contradictions):
+        members = tuple(dict.fromkeys(kept_as(fact) for fact in item.facts))
         if len(members) > 1 and set(members) not in joined:
             contradictions.append(Contradiction(members, item.description))
             joined.append(set(members))
@@ -269,7 +323,7 @@ class _Search:
             checked, rejected = self.read(task, result.value)
             answered[position] = replace(
                 task,
-                checked=_merged(task.checked, checked),
+                checked=merged(task.checked, checked),
                 rejected=task.rejected | rejected,
             )
 

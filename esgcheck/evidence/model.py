@@ -10,6 +10,8 @@ Producer = Literal["company", "external", "unknown"]  # who produced the number
 Role = Literal["numerator", "denominator", "reported_value", "component"]
 Base = Literal["yes", "no", "unknown"]  # whether a denominator has the base the condition means
 State = Literal["covered", "company_only", "missing"]  # of an evidence element in one year
+AbsenceState = Literal["found", "absent", "unconfirmed"]
+Checker = Literal["jev", "model", "mixed", ""]  # who looked through the documents
 
 DATE_NOT_IN_SOURCE = "date_not_in_source"
 COMPANY_CONFLICT = "company_conflict"  # the catalogue and the extraction disagree on whose it is
@@ -82,6 +84,22 @@ class Coverage:
 
 
 @dataclass(frozen=True)
+class AbsenceResult:
+    """What looking again for a gap gave: an element without proof or a condition without a
+    fact, in one year.
+
+    `absent` is said only when every readable document was checked and every flagged one read
+    again; otherwise a gap that stayed is `unconfirmed`, with the cause.
+    """
+
+    target: str  # an element id or a condition id
+    year: int
+    state: AbsenceState
+    checker: Checker
+    cause: str = ""
+
+
+@dataclass(frozen=True)
 class ObjectiveEvidence:
     """What was found for one objective.
 
@@ -97,3 +115,10 @@ class ObjectiveEvidence:
     contradictions: tuple[Contradiction, ...] = ()
     coverage: tuple[Coverage, ...] = ()
     unanswered: tuple[Candidate, ...] = ()  # candidates no answer used or rejected
+    absence: tuple[AbsenceResult, ...] = ()
+
+
+@dataclass(frozen=True)
+class Evidence:
+    objectives: tuple[ObjectiveEvidence, ...]
+    unread: tuple[str, ...] = ()  # files and scanned pages that nothing could look at
