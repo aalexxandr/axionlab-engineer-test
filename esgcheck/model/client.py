@@ -22,6 +22,11 @@ _Item = TypeVar("_Item")
 _Result = TypeVar("_Result")
 
 
+def retry_wait(attempt: int) -> float:
+    """The seconds to wait after the failed attempt of this number, before the next one."""
+    return min(2.0 ** (attempt - 1), _MAX_WAIT_SECONDS)
+
+
 def failed_with(status: int) -> str:
     """The message of a request that failed with this HTTP status."""
     return f"request failed (HTTP {status})"
@@ -397,7 +402,7 @@ class ModelClient:
                 last_cause = str(error)
                 self._logger.warning("model request failed: %s", error)
                 if attempt < attempts:
-                    self._sleep(min(2.0 ** (attempt - 1), _MAX_WAIT_SECONDS))
+                    self._sleep(retry_wait(attempt))
                 continue
             except ModelError as error:
                 return Unavailable(str(error)), self._record(request, error)

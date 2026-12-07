@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from esgcheck.catalogue.card import Card
-from esgcheck.documents import Document
+from esgcheck.documents import Document, addressed_units
 
 
 @dataclass(frozen=True)
@@ -52,8 +52,7 @@ def card_line(document: Document, card: Card | None) -> str:
 def document_text(identifier: str, document: Document, card: Card | None) -> str:
     """One document under its heading, each page or row after its address."""
     heading = f"=== {identifier} | {card_line(document, card)} ==="
-    units = [f"[{unit.address}] {unit.text}" for unit in document.units if unit.text.strip()]
-    return "\n".join([heading, *units])
+    return "\n".join([heading, *addressed_units(document)])
 
 
 def build_data_room(

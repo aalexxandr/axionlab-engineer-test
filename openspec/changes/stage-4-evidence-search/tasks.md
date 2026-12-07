@@ -34,10 +34,10 @@
 
 ## 5. Jev client
 
-- [ ] 5.1 Transport protocol, request content and answer check, live transport over `typesafe-sdk` (documentation checked first); verify by the request and malformed-answer scenarios
-- [ ] 5.2 Disk cache, retries, missing and rejected key; verify by their scenarios, and that no key value reaches the log
-- [ ] 5.3 Splitting of long documents and many questions; verify by the splitting scenario
-- [ ] 5.4 Run limits, price and `spend:` line, with the price setting and `.env.example`; verify by the two limit scenarios
+- [x] 5.1 Transport protocol, request content and answer check, live transport over `typesafe-sdk` (documentation checked first); verify by the request and malformed-answer scenarios
+- [x] 5.2 Disk cache, retries, missing and rejected key; verify by their scenarios, and that no key value reaches the log
+- [x] 5.3 Splitting of long documents and many questions; verify by the splitting scenario
+- [x] 5.4 Run limits, price and `spend:` line, with the price setting and `.env.example`; verify by the two limit scenarios
 - [ ] 5.5 Live mechanics check, at most 3 Jev requests over an invented document
 
 ## 6. Absence check

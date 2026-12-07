@@ -49,6 +49,11 @@ class Document:
     units: tuple[Unit, ...]
 
 
+def addressed_units(document: Document) -> list[str]:
+    """Each page or row that has text, after its address: how a model is shown a document."""
+    return [f"[{unit.address}] {unit.text}" for unit in document.units if unit.text.strip()]
+
+
 @dataclass(frozen=True)
 class FileError:
     path: str
