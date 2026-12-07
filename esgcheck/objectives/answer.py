@@ -119,10 +119,10 @@ def _written_values(written: str) -> set[str]:
         if len(values) != 1 or values[0].kind == "date":
             return set()
         readings = [reading.removesuffix("%") for reading in values[0].readings]
-    return {_plain_decimal(Decimal(reading) * factor) for reading in readings}
+    return {plain_decimal(Decimal(reading) * factor) for reading in readings}
 
 
-def _plain_decimal(value: Decimal) -> str:
+def plain_decimal(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
@@ -146,7 +146,7 @@ def _threshold_problem(numeric: dict[str, Any], quoted: str) -> str:
         return f"the written threshold `{written}` is not a number"
     if not _is_written_in(written, quoted):
         return f"the written threshold `{written}` is not in the quote of the condition"
-    if _plain_decimal(Decimal(str(threshold))) not in values:
+    if plain_decimal(Decimal(str(threshold))) not in values:
         return f"the written threshold `{written}` is not {threshold}"
     return ""
 

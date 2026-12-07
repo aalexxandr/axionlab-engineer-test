@@ -59,8 +59,11 @@ _MAYBE_INTEGER: Schema = {"type": ["integer", "null"]}
 _QUOTE = {"source": _one_of(Source), "quote": _STRING}
 
 
-def parse_schema(languages: Sequence[str]) -> Schema:
-    """The schema of one objective's answer, with a keyword list for each language."""
+def parse_schema(languages: Sequence[str], max_question_chars: int | None = None) -> Schema:
+    """The schema of one objective's answer, with a keyword list for each language.
+
+    A question limit is stated for the model; the answer check is what enforces it.
+    """
     numeric = _object(
         quantity=_STRING,
         kind=_one_of(QuantityKind),
@@ -89,6 +92,9 @@ def parse_schema(languages: Sequence[str]) -> Schema:
         document_type=_STRING,
         elements=_array(_object(id=_STRING, text=_STRING)),
     )
+    question_text = _STRING
+    if max_question_chars is not None:
+        question_text = {**_STRING, "maxLength": max_question_chars}
     return _object(
         number=_STRING,
         title=_STRING,
@@ -103,7 +109,7 @@ def parse_schema(languages: Sequence[str]) -> Schema:
         conditions=_array(condition),
         logic=_logic(LOGIC_DEPTH),
         evidence=_object(items=_array(item), **_QUOTE),
-        questions=_array(_object(kind=_one_of(QuestionKind), target=_STRING, text=_STRING)),
+        questions=_array(_object(kind=_one_of(QuestionKind), target=_STRING, text=question_text)),
         reference_codes=_array(_object(code=_STRING, **_QUOTE)),
         special_cases=_array(_object(text=_STRING, **_QUOTE)),
     )

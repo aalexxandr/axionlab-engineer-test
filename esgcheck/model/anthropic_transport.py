@@ -1,6 +1,7 @@
 """The live transport over the `anthropic` SDK."""
 
 import base64
+import json
 from typing import Any, Literal
 
 import anthropic
@@ -51,7 +52,9 @@ class AnthropicTransport:
         except anthropic.APIConnectionError as error:  # also the timeout
             raise RetryableError(f"connection failed ({type(error).__name__})") from None
         if response.stop_reason == "max_tokens":
-            raise ModelError("the answer was cut off by the token limit")
+            raise ModelError(
+                "the answer was cut off by the token limit (ESGCHECK_MODEL_MAX_TOKENS)"
+            )
         return "\n".join(block.text for block in response.content if block.type == "text")
 
     @staticmethod
@@ -90,10 +93,15 @@ class AnthropicTransport:
             "system": request.prompt.text,
             "messages": messages,
         }
-        if request.schema is not None:
+        if request.schema is None:
+            return arguments
+        if request.structured:
             arguments["output_config"] = {
                 "format": {"type": "json_schema", "schema": request.schema}
             }
+        else:
+            schema = json.dumps(request.schema, ensure_ascii=False)
+            arguments["system"] = f"{request.prompt.text}\n\n## Answer schema\n\n{schema}"
         return arguments
 
 

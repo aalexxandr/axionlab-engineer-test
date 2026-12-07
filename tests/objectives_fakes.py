@@ -1,6 +1,11 @@
 """Synthetic objectives files and recorded answers for the objective-parsing tests."""
 
+import json
+import re
+from dataclasses import dataclass, field
 from typing import Any
+
+from esgcheck.model.client import Request
 
 SAMPLE = """\
 # Fund goals
@@ -123,3 +128,78 @@ def water_answer() -> Answer:
         "reference_codes": [],
         "special_cases": [],
     }
+
+
+def board_answer() -> Answer:
+    """The recorded answer for objective 2 of the sample file."""
+    return {
+        "number": "2",
+        "title": "Board training",
+        "reading": {
+            "kind": "point",
+            "month": 12,
+            "day": 31,
+            "year_offset": 0,
+            **quote(
+                "Objective 2 looks at the situation on 31 December of the data year",
+                "counting_rules",
+            ),
+        },
+        "conditions": [
+            {
+                "id": "c1",
+                "type": "semantic",
+                **quote("Every board member attends a training"),
+                "statement": "every board member has attended a training",
+                "numeric": None,
+                "deadline": None,
+                "evidence_items": ["e1"],
+                "definitions": [],
+                "external_norms": [],
+                "keywords": keywords("training"),
+            }
+        ],
+        "logic": {"op": "all", "items": ["c1"]},
+        "evidence": {
+            **quote("The training register"),
+            "items": [
+                {
+                    "id": "e1",
+                    "document_type": "training register",
+                    "elements": [{"id": "e1.1", "text": "names of members"}],
+                }
+            ],
+        },
+        "questions": [
+            question("c1", "Does this document mention a training?"),
+            question("e1.1", "Does this document name board members?"),
+            question("c1", "Has every board member attended a training?", "verification"),
+        ],
+        "reference_codes": [],
+        "special_cases": [],
+    }
+
+
+@dataclass
+class PerObjectiveTransport:
+    """Answers the request of an objective with that objective's next scripted item."""
+
+    script: dict[str, list[Answer | str | Exception]]
+    requests: list[Request] = field(default_factory=list)
+
+    def send(self, request: Request) -> str:
+        self.requests.append(request)
+        match = re.search(r"== objective ==\n#+ (\w+)\.", request.input_text)
+        assert match is not None, "not a parse request"
+        items = self.script[match[1]]
+        item = items.pop(0) if len(items) > 1 else items[0]
+        if isinstance(item, Exception):
+            raise item
+        return item if isinstance(item, str) else json.dumps(item)
+
+    def sent_for(self, number: str) -> list[Request]:
+        return [r for r in self.requests if f"== objective ==\n### {number}." in r.input_text]
+
+
+def sample_transport() -> PerObjectiveTransport:
+    return PerObjectiveTransport({"2": [board_answer()], "7": [water_answer()]})

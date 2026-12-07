@@ -1,5 +1,6 @@
 import base64
 import dataclasses
+import json
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -275,3 +276,31 @@ def test_text_requests_map_errors_like_image_requests(code: int, error: type[Exc
 
     with pytest.raises(error):
         transport.send(TEXT_REQUEST)
+
+
+def test_a_schema_that_is_not_structured_output_goes_with_the_prompt() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+    request = Request(
+        "claude-test-model",
+        Prompt("parse_v1", "Parse it."),
+        None,
+        777,
+        "the input",
+        {"type": "object", "properties": {"name": {"type": "string"}}},
+        structured=False,
+    )
+
+    transport.send(request)
+
+    [call] = messages.calls
+    assert "output_config" not in call
+    assert call["system"].startswith("Parse it.\n\n")
+    schema = call["system"][call["system"].index("{") :]
+    assert json.loads(schema) == {"type": "object", "properties": {"name": {"type": "string"}}}
+
+
+def test_a_cut_off_answer_names_the_setting_to_raise() -> None:
+    transport, _ = transport_for(Response([Block("text", "half")], "max_tokens"))
+
+    with pytest.raises(ModelError, match="ESGCHECK_MODEL_MAX_TOKENS"):
+        transport.send(REQUEST)

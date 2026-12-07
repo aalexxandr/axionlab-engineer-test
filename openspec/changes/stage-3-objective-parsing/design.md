@@ -107,6 +107,10 @@ Every quote has a `source` (`objective`, `counting_rules` or `definitions`). Quo
 
 The cache key is the existing one: model, prompt version, prompt text, input text and schema. Changing the keyword languages changes the input text, so it misses the cache as it should.
 
+The parse request does not use structured output: the API refuses this schema ("compiled grammar is too large"), also in simplified and in halved form. The schema is sent as text after the prompt in the system message. Code checks the shape, as it does for every answer; a wrong shape or text around the JSON gets the one corrected retry. The schema stays part of the cache key. The split request keeps structured output.
+
+*Alternative:* split the parse into several structured requests. Rejected: even half of the schema is refused, so it takes three or more requests per objective, with condition and evidence ids to keep consistent between them.
+
 ### D6. Checks in code
 
 The checks are one pure function per answer. It returns a list of problems that name the element, for example `condition c1: quote not found in objective`. The existing client sends this list back in the one corrected retry.
