@@ -14,6 +14,12 @@ class Spend:
     output_tokens: int = 0
     cost_usd: float = 0.0
 
+    def __str__(self) -> str:
+        return (
+            f"requests {self.requests}, input tokens {self.input_tokens}, "
+            f"output tokens {self.output_tokens}, cost about ${self.cost_usd:.4f}"
+        )
+
     def __add__(self, other: "Spend") -> "Spend":
         return Spend(
             self.requests + other.requests,

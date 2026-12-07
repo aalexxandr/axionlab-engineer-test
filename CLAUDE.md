@@ -83,7 +83,7 @@ Live calls cost the owner money. These rules cover every session, agent and scri
 7. **A failed request is investigated with one request,** not by repeating the whole batch.
 8. **Report the spend:** every report says how many live requests it sent.
 
-The owner can also set a spending limit in the Anthropic console. A request limit inside the program does not exist yet; it needs its own OpenSpec change.
+The program also limits one run (`ESGCHECK_MAX_MODEL_REQUESTS`, default 500, and `ESGCHECK_MAX_RUN_COST_USD`, default 5.00) and ends with `spend:` lines: set the request limit to the agreed number for a live run, and to 0 for a run that must send nothing. The limit does not replace the rules above. The owner can also set a spending limit in the Anthropic console.
 
 # Data hygiene
 

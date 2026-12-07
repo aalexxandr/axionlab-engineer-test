@@ -99,6 +99,26 @@ Cost: one Sonnet call per objective, plus one when the model has to split the fi
 
 The prompts are chosen by `ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION` and `ESGCHECK_OBJECTIVES_SPLIT_PROMPT_VERSION`; `ESGCHECK_JEV_QUESTION_MAX_CHARS` limits the length of a question.
 
+## What a run costs
+
+Every model answer is logged with its tokens and estimated price, and a run ends with its totals, also when it is interrupted:
+
+```
+info: spend: requests 2, input tokens 2000, output tokens 1000, cost about $0.0140, refused 0
+info: spend: prompt objective_parse_v2: requests 2, input tokens 2000, output tokens 1000, cost about $0.0140
+```
+
+Two limits stop a run from spending more than expected:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ESGCHECK_MAX_MODEL_REQUESTS` | 500 | requests sent in one run, retries included |
+| `ESGCHECK_MAX_RUN_COST_USD` | 5.00 | no further request once the estimated cost has reached it |
+
+A run that reaches a limit sends nothing more, logs one warning, treats as unavailable what it could not send and has no cached answer for, writes the CSV and exits with code 0; `refused` counts what was not sent. Accepted answers stay cached, so a second run with a higher limit does not pay for them again; an answer that was rejected or cut off is requested and paid for again. With either limit at `0` nothing is sent: a free run over the cached answers (the key must still be set).
+
+The price is an estimate from `ESGCHECK_MODEL_INPUT_USD_PER_MTOK`, `ESGCHECK_MODEL_OUTPUT_USD_PER_MTOK`, `ESGCHECK_OCR_INPUT_USD_PER_MTOK` and `ESGCHECK_OCR_OUTPUT_USD_PER_MTOK` (US dollars per million tokens, of the main model and of the scan model); change them when you change a model ID. It is not the bill: a request that fails or times out is counted without tokens, although the provider may charge it, and requests already open when the cost limit is reached are completed, so a run can end above it. The limits are per run; for a limit across runs, set a spend limit in the Anthropic console.
+
 ## Run
 
 ```
