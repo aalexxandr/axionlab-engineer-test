@@ -290,6 +290,10 @@ def test_output_file_gets_the_normal_permissions_for_the_umask(inputs: Path) -> 
         ("ESGCHECK_SCAN_DPI", "5000"),
         ("ESGCHECK_SCAN_MIN_CHARS", "-1"),
         ("ESGCHECK_OCR_PROMPT_VERSION", "ocr_page_v99"),
+        ("ESGCHECK_CATALOGUE_CARD_PROMPT_VERSION", "catalogue_card_v99"),
+        ("ESGCHECK_PERIMETER_PROMPT_VERSION", "../secret"),
+        ("ESGCHECK_CATALOGUE_MAX_INPUT_CHARS", "10"),
+        ("ESGCHECK_PERIMETER_MAX_INPUT_CHARS", "lots"),
     ],
 )
 def test_invalid_extraction_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:

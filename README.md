@@ -63,6 +63,22 @@ Known limits of the reader:
 - Numbers read from scans are not yet cross-checked by a second reader.
 - Whole files are read into memory; there is no streaming for very large files.
 
+## The catalogue and the perimeter
+
+After the data room is read, the run builds two things for the later stages. Both use Claude Sonnet 5.5 and need `ANTHROPIC_API_KEY`; neither writes anything to the CSV yet.
+
+**The catalogue** has one card per document: who it is about, who issued it, its reliability (`third_party`, `primary_record` or `self_declared`: the company's own statement can support `not met` but never `met`), the document date and the period of its data (two separate fields), its languages, a short summary, topics, and for workbooks and CSV files an outline of sheets and rows. The data room's company is found from the names in the cards, and each card is marked `own`, `other` or `unknown`. A file that cannot be read (unsupported, damaged or a scan with no recognised page) gets a card from its path alone. A document that is longer than `ESGCHECK_CATALOGUE_MAX_INPUT_CHARS` is shortened, and its card says so.
+
+**The perimeter** lists the entities and sites of the company with the dates of operational control, each date backed by an event and a quote that code has checked against the document: a quote that is not in the document is discarded. Dates are never taken from the document's date. The boundary the company declares for its own reporting is kept apart, and where it differs from the control dates (for example a site declared as excluded for a year in which it was controlled part of the time) the run logs a `warning:`. Only own documents that describe the company structure are sent, up to `ESGCHECK_PERIMETER_MAX_INPUT_CHARS`; larger documents are left out whole, with a warning.
+
+The log shows two lines after `extraction:`, `catalogue: cards … | own … other … unknown … | third_party … | file_name … | unavailable … | calls … | cached …` and `perimeter: entities … | declared … | discarded … | discrepancies …`.
+
+Cost: one Sonnet call per readable document, one for the company, one for the unreadable files (more when there are very many) and one for the perimeter, run in parallel (`ESGCHECK_MAX_PARALLEL_REQUESTS`). The `calls` figure counts every request sent, so retries after a temporary failure raise it. Answers are cached like the scans, so a second run makes no call.
+
+Without a key nothing is sent: every card has the status `code_only` (path and outline only), the perimeter is empty, and the log has two `warning:` lines. A rejected key or a failed request is a warning, never an error: the run goes on and exits with code 0.
+
+Prompts are versioned files in `esgcheck/prompts/` and are chosen by settings (`ESGCHECK_CATALOGUE_CARD_PROMPT_VERSION`, `ESGCHECK_CATALOGUE_COMPANY_PROMPT_VERSION`, `ESGCHECK_CATALOGUE_FILE_NAME_PROMPT_VERSION`, `ESGCHECK_PERIMETER_PROMPT_VERSION`).
+
 ## Run
 
 ```

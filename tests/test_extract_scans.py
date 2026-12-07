@@ -120,6 +120,7 @@ def test_transcription_with_a_key(tmp_path: Path) -> None:
     assert unit.flags == frozenset({NUMBERS_UNVERIFIED})
     assert unit.note == ""
     [request] = transport.requests
+    assert request.image_png is not None
     assert request.image_png.startswith(b"\x89PNG")
     assert request.prompt.version == "ocr_page_v2"
 

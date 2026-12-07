@@ -12,10 +12,12 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn, TextIO
 
+from esgcheck.catalogue.dataroom import catalogue_dataroom
 from esgcheck.extract import extract_dataroom
 from esgcheck.log import FieldFormatter, Stopwatch
 from esgcheck.model import build_client
 from esgcheck.model.client import Transport
+from esgcheck.perimeter.build import build_perimeter
 from esgcheck.settings import Settings, SettingsError, load_settings
 
 HEADER = ("objective_no", "year", "status", "value", "proving_document", "confidence", "reason")
@@ -146,7 +148,9 @@ def main(
     # A relative cache folder is relative to the working folder, not to the process.
     settings = dataclasses.replace(settings, cache_dir=cwd / settings.cache_dir)
     model = build_client(settings, logger, transport=transport, sleep=sleep)
-    extract_dataroom(cwd / args.dataroom, settings, logger, model)
+    extraction = extract_dataroom(cwd / args.dataroom, settings, logger, model)
+    cards = catalogue_dataroom(extraction.report, settings, model, logger)
+    build_perimeter(cards, extraction.documents, settings, model, logger)
     try:
         _write_atomically(cwd / args.output, _render_csv())
     except OSError as error:
