@@ -121,3 +121,17 @@ def test_a_year_named_twice_gives_one_discrepancy() -> None:
     found, _ = discrepancies([KESSEL], [statement("Kessel site", (2024, 2024), "excluded")])
 
     assert len(found) == 1
+
+
+def test_the_same_discrepancy_from_several_statements_is_recorded_once() -> None:
+    found, lines = discrepancies(
+        [KESSEL],
+        [
+            statement("Kessel site", (2024,), "excluded"),
+            statement("kessel  site", (2024, 2025), "excluded"),
+            statement("Kessel site", (2024,), "excluded"),
+        ],
+    )
+
+    assert [(d.entity, d.year) for d in found] == [("Kessel site", 2024)]
+    assert len([line for line in lines if line.startswith("warning:")]) == 1

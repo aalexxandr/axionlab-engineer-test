@@ -33,6 +33,7 @@ def find_discrepancies(
     """
     by_name = {normalize(entity.name): entity for entity in entities}
     found: list[Discrepancy] = []
+    seen: set[tuple[str, int, str]] = set()  # statements in several documents repeat each other
     for statement in statements:
         entity = by_name.get(normalize(statement.entity))
         if entity is None:
@@ -43,7 +44,9 @@ def find_discrepancies(
             continue
         for year in sorted(set(statement.years)):
             control = control_in_year(entity, year)
-            if (statement.status == "excluded") == (control is not None):
+            key = (normalize(entity.name), year, statement.status)
+            if (statement.status == "excluded") == (control is not None) and key not in seen:
+                seen.add(key)
                 found.append(Discrepancy(entity.name, year, statement.status, control))
                 logger.warning(
                     "perimeter discrepancy: %s in %d is declared %s but is %s",
