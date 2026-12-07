@@ -12,18 +12,18 @@ def numbers(text: str) -> list[tuple[str, ...]]:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("total 8 359 426 kWh", "8359426"),
-        ("total 8\u00a0359\u00a0426 kWh", "8359426"),
-        ("total 8\u202f359\u202f426 kWh", "8359426"),
-        ("total 8\u2009359\u2009426 kWh", "8359426"),
+        ("total 2 468 135 kWh", "2468135"),
+        ("total 2\u00a0468\u00a0135 kWh", "2468135"),
+        ("total 2\u202f468\u202f135 kWh", "2468135"),
+        ("total 2\u2009468\u2009135 kWh", "2468135"),
         ("1.234,50", "1234.5"),
         ("1,234.5", "1234.5"),
         ("12,5", "12.5"),
         ("12.5", "12.5"),
         ("-3,20", "-3.2"),
         ("1.234.567", "1234567"),
-        ("8 359,5", "8359.5"),
-        ("8 359,500", "8359.5"),
+        ("2 468,5", "2468.5"),
+        ("2 468,500", "2468.5"),
         ("0,50", "0.5"),
         ("0.123", "0.123"),
         ("1234,567", "1234.567"),
@@ -36,7 +36,7 @@ def test_one_unambiguous_number(text: str, expected: str) -> None:
 
 
 def test_value_carries_its_position() -> None:
-    [value] = find_values("total 8 359 426 kWh")
+    [value] = find_values("total 2 468 135 kWh")
 
     assert (value.start, value.end) == (6, 15)
 
@@ -187,7 +187,7 @@ def test_values_come_in_order_of_position() -> None:
 @pytest.mark.parametrize(
     ("a", "b"),
     [
-        ("8 359 426", "8359426"),
+        ("2 468 135", "2468135"),
         ("30/01/2026", "30 januari 2026"),
         ("12,5", "12.5"),
         ("61,5 %", "61.5%"),

@@ -56,7 +56,7 @@ A fact whose quote is not found in the named document SHALL be discarded and rec
 - **THEN** the fact has the address of page 3
 
 #### Scenario: Number written differently
-- **GIVEN** a fact with number `8359426` quoting `8 359 426`
+- **GIVEN** a fact with number `2468135` quoting `2 468 135`
 - **WHEN** the evidence is extracted
 - **THEN** the fact is kept
 
