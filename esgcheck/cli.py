@@ -17,6 +17,7 @@ from esgcheck.extract import extract_dataroom
 from esgcheck.log import FieldFormatter, Stopwatch
 from esgcheck.model import build_client
 from esgcheck.model.client import Transport
+from esgcheck.objectives.parse import read_objectives
 from esgcheck.perimeter.build import build_perimeter
 from esgcheck.settings import Settings, SettingsError, load_settings
 
@@ -48,7 +49,8 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _check_inputs(cwd: Path, objectives: str, dataroom: str, output: str) -> None:
+def _check_inputs(cwd: Path, objectives: str, dataroom: str, output: str) -> str:
+    """Check the three paths and return the text of the objectives file."""
     objectives_path = cwd / objectives
     if not objectives_path.exists():
         raise _InputError(f"objectives file not found: {objectives}")
@@ -61,6 +63,13 @@ def _check_inputs(cwd: Path, objectives: str, dataroom: str, output: str) -> Non
         raise _InputError(f"data room path is not a folder: {dataroom}")
     if (cwd / output).is_dir():
         raise _InputError(f"output path is a folder: {output}")
+    try:
+        return objectives_path.read_text(encoding="utf-8-sig")  # a byte order mark is dropped
+    except UnicodeDecodeError:
+        raise _InputError(f"objectives file is not UTF-8 text: {objectives}") from None
+    except OSError as error:
+        cause = error.strerror or error
+        raise _InputError(f"cannot read the objectives file {objectives}: {cause}") from None
 
 
 def _current_umask() -> int:
@@ -134,7 +143,7 @@ def main(
     stopwatch = Stopwatch()
     logger = _make_logger(stderr)
     try:
-        _check_inputs(cwd, args.objectives, args.dataroom, args.output)
+        objectives_text = _check_inputs(cwd, args.objectives, args.dataroom, args.output)
         settings = load_settings(env, cwd)
     except (_InputError, SettingsError) as error:
         stderr.write(f"error: {error}\n")
@@ -151,6 +160,7 @@ def main(
     extraction = extract_dataroom(cwd / args.dataroom, settings, logger, model)
     cards = catalogue_dataroom(extraction.report, settings, model, logger)
     build_perimeter(cards, extraction.documents, settings, model, logger)
+    read_objectives(objectives_text, settings, model, logger)  # used from stage 4 on
     try:
         _write_atomically(cwd / args.output, _render_csv())
     except OSError as error:

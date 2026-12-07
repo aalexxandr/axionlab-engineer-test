@@ -41,9 +41,9 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 6. CLI integration and documentation
 
-- [ ] 6.1 Test first, then code: the CLI reads the objectives file as `utf-8-sig` during the input check and reports a decode error as an input error. Verify "Objectives file in another encoding" and "Byte order mark", and that every earlier input-validation test still passes.
-- [ ] 6.2 Test first, then code: `main` parses the objectives after the perimeter and logs the `objectives:` line after `perimeter:`; the CSV stays header-only. Update the scripted transports of the earlier CLI tests whose stub file `# Objectives` now triggers the split fallback, using recorded split answers with no objectives, without weakening what those tests check. Verify "Run with recorded answers", "Stub objectives file" and "Run without a key", and that the whole suite passes.
-- [ ] 6.3 Update the README: what the objective parse produces, the new settings, the split fallback, what happens without a key, and the cost of one call per objective. Verify that every command in the README still runs as written.
+- [x] 6.1 Test first, then code: the CLI reads the objectives file as `utf-8-sig` during the input check and reports a decode error as an input error. Verify "Objectives file in another encoding" and "Byte order mark", and that every earlier input-validation test still passes.
+- [x] 6.2 Test first, then code: `main` parses the objectives after the perimeter and logs the `objectives:` line after `perimeter:`; the CSV stays header-only. Update the scripted transports of the earlier CLI tests whose stub file `# Objectives` now triggers the split fallback, using recorded split answers with no objectives, without weakening what those tests check. Verify "Run with recorded answers", "Stub objectives file" and "Run without a key", and that the whole suite passes.
+- [x] 6.3 Update the README: what the objective parse produces, the new settings, the split fallback, what happens without a key, and the cost of one call per objective. Verify that every command in the README still runs as written.
 
 ## 7. The real objectives file
 

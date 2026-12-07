@@ -1,45 +1,15 @@
 """The command catalogues the data room and builds the perimeter after extraction."""
 
-import io
 import json
 from pathlib import Path
 
 import pytest
-from catalogue_fakes import COMPANY, PERIMETER, PerDocumentTransport, card_answer
-from fakes import ScriptedTransport, Sleeps
+from catalogue_fakes import COMPANY, PERIMETER, SPLIT, PerDocumentTransport, card_answer
+from cli_fakes import FAKE_KEY, HEADER_LINE, run
+from fakes import ScriptedTransport
+from objectives_fakes import NO_OBJECTIVES
 
-from esgcheck.cli import main
-from esgcheck.model.client import KeyRejectedError, Transport
-
-HEADER_LINE = "objective_no,year,status,value,proving_document,confidence,reason\n"
-FAKE_KEY = {"ANTHROPIC_API_KEY": "test-key-123"}
-
-
-class Run:
-    def __init__(self, code: int, err: str) -> None:
-        self.code = code
-        self.err = err
-
-    def lines(self, prefix: str) -> list[str]:
-        return [line for line in self.err.splitlines() if line.startswith(prefix)]
-
-
-def run(
-    cwd: Path,
-    env: dict[str, str] | None = None,
-    transport: Transport | None = None,
-) -> Run:
-    out, err = io.StringIO(), io.StringIO()
-    code = main(
-        ["objectives.md", "room/", "out.csv"],
-        env or {},
-        out,
-        err,
-        cwd,
-        transport=transport,
-        sleep=Sleeps(),
-    )
-    return Run(code, err.getvalue())
+from esgcheck.model.client import KeyRejectedError
 
 
 @pytest.fixture
@@ -55,6 +25,7 @@ def recorded() -> PerDocumentTransport:
             "a.csv": [card_answer(describes_structure=True)],
             COMPANY: [json.dumps({"group_name": "Brimlow", "members": ["Brimlow NV"]})],
             PERIMETER: [json.dumps({"entities": [], "declared": []})],
+            SPLIT: [NO_OBJECTIVES],
         }
     )
 
@@ -101,14 +72,14 @@ def test_a_rejected_key_does_not_change_the_exit_code(work: Path) -> None:
     assert (work / "out.csv").read_text(encoding="utf-8") == HEADER_LINE
 
 
-def test_an_empty_data_room_sends_no_request(work: Path) -> None:
-    transport = PerDocumentTransport({})
+def test_an_empty_data_room_sends_no_data_room_request(work: Path) -> None:
+    transport = PerDocumentTransport({SPLIT: [NO_OBJECTIVES]})
 
     result = run(work, FAKE_KEY, transport)
 
     assert result.code == 0
     assert "cards 0" in result.lines("info: catalogue:")[0]
-    assert transport.requests == []
+    assert transport.requests == transport.requests_to(SPLIT)  # only the stub objectives file
 
 
 def test_a_second_run_is_served_from_the_cache(work: Path) -> None:

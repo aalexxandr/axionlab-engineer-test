@@ -76,10 +76,13 @@ class PerDocumentTransport:
 COMPANY = "__company__"
 PERIMETER = "__perimeter__"
 FILE_NAMES = "__file_names__"
+SPLIT = "__split__"
 
 
 def _route(request: Request) -> str:
     """The script key of a request: a document path, or one of the two batch keys."""
+    if request.prompt.version.startswith("objectives_split"):
+        return SPLIT
     if request.prompt.version.startswith("catalogue_company"):
         return COMPANY
     if request.prompt.version.startswith("catalogue_file_name"):

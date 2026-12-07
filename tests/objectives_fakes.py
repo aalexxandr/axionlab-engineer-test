@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from fakes import ScriptedTransport
+
 from esgcheck.model.client import Request
 
 SAMPLE = """\
@@ -203,3 +205,18 @@ class PerObjectiveTransport:
 
 def sample_transport() -> PerObjectiveTransport:
     return PerObjectiveTransport({"2": [board_answer()], "7": [water_answer()]})
+
+
+# the recorded split of a stub objectives file such as `# Objectives`
+NO_OBJECTIVES = json.dumps({"counting_rules": None, "definitions": None, "objectives": []})
+
+
+@dataclass
+class WithStubObjectives(ScriptedTransport):
+    """A scripted transport for runs over a stub objectives file: its split finds nothing."""
+
+    def send(self, request: Request) -> str:
+        if request.prompt.version.startswith("objectives_split"):
+            self.requests.append(request)
+            return NO_OBJECTIVES
+        return super().send(request)

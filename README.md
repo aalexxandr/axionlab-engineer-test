@@ -2,7 +2,7 @@
 
 `esgcheck` checks a company's data room against a list of sustainability objectives. For every objective and year it writes one CSV row with a status (`met`, `not met` or `needs review`), the proving documents, a confidence and a short reason.
 
-> **Status:** the command validates its inputs, reads the whole data room into addressed text (stage 1: PDF, Excel and CSV, scanned pages through the model) and logs an extraction report. The CSV still holds only the header: cataloguing, evidence search and the status rules are added stage by stage.
+> **Status:** the command validates its inputs, reads the whole data room into addressed text (PDF, Excel and CSV, scanned pages through the model), builds a catalogue of the documents and the company perimeter, and turns the objectives file into checkable conditions. The CSV still holds only the header: evidence search and the status rules are added stage by stage.
 
 ## Install
 
@@ -34,7 +34,7 @@ cp .env.example .env
 
 | Variable | Used for |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude: reading scans (Haiku 5.5 by default, `ESGCHECK_OCR_MODEL_ID`), cataloguing documents, extracting evidence (Sonnet 5.5) |
+| `ANTHROPIC_API_KEY` | Claude: reading scans (Haiku 5.5 by default, `ESGCHECK_OCR_MODEL_ID`), cataloguing documents, parsing the objectives, extracting evidence (Sonnet 5.5) |
 | `TYPESAFE_API_KEY` | Jev (TypeSafe): an independent second model that answers yes/no questions over the original text |
 
 Values in the process environment win over `.env`. A missing key never stops the program: it is reported as `not available`. Without the Jev key, the program warns and later stages will cap the confidence of `met` rows.
@@ -78,6 +78,26 @@ Cost: one Sonnet call per readable document, one for the company, one for the un
 Without a key nothing is sent: every card has the status `code_only` (path and outline only), the perimeter is empty, and the log has two `warning:` lines. A rejected key or a failed request is a warning, never an error: the run goes on and exits with code 0.
 
 Prompts are versioned files in `esgcheck/prompts/` and are chosen by settings (`ESGCHECK_CATALOGUE_CARD_PROMPT_VERSION`, `ESGCHECK_CATALOGUE_COMPANY_PROMPT_VERSION`, `ESGCHECK_CATALOGUE_FILE_NAME_PROMPT_VERSION`, `ESGCHECK_PERIMETER_PROMPT_VERSION`).
+
+## The objectives
+
+The objectives file is Markdown in UTF-8, with or without a byte order mark. Code splits it by its headings: a heading `<number>. <title>` (or `<number>)`) is one objective, and the sections with the counting rules and the definitions are found by their headings. The data years are read from the counting rules; when none is named there, `ESGCHECK_DEFAULT_DATA_YEARS` is used, with a warning. If the headings do not give this structure, Claude Sonnet 5.5 says on which lines the objectives and the two sections are written (it only locates text, it does not rewrite it).
+
+Each objective is then parsed by one Sonnet request into:
+- the date on which it is read (a day, or the whole data year);
+- its conditions, numeric (comparator, threshold, unit, base) or semantic, with deadlines, and how they combine (`all` / `any`);
+- the documents its evidence line asks for and what each must show;
+- the standards or laws it relies on without defining them;
+- yes/no questions for Jev, and search keywords in the languages of `ESGCHECK_KEYWORD_LANGUAGES`;
+- cited indicator codes and special cases.
+
+Code checks every answer: its shape, that each quote is in the objectives file, that a threshold is written in its quote with the same value, that every condition is used in the logic, and so on. An answer that fails is asked for once more with the problems named; if it fails again, the objective is `unavailable`, with a warning, and the others are unaffected. Nothing from a rejected answer is used.
+
+The log shows one line `objectives: found …, parsed …, unavailable …, years …, split code|model|none, calls …, cached …`, then for each parsed objective one line with its reading rule and logic and one per condition, marked `objective=<number>`. Read these lines to see how an objective was understood. The parse is not written to a file of its own yet.
+
+Cost: one Sonnet call per objective, plus one when the model has to split the file, in parallel and cached like the other calls. Without a key the file is still split by its headings and the data years are read, but no objective is parsed: one `warning:` line says so (and a file the headings cannot split then gives no objectives). `ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS` limits what is sent: the whole file for the split, and for a parse the objective together with the counting rules and the definitions. Over the limit nothing is sent and nothing is shortened.
+
+The prompts are chosen by `ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION` and `ESGCHECK_OBJECTIVES_SPLIT_PROMPT_VERSION`; `ESGCHECK_JEV_QUESTION_MAX_CHARS` limits the length of a question.
 
 ## Run
 
