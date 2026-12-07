@@ -430,7 +430,7 @@ def test_default_catalogue_prompt_files_exist(prompt: str) -> None:
 def test_objective_parsing_defaults_without_any_override(tmp_path: Path) -> None:
     settings = load_settings({}, tmp_path)
 
-    assert settings.objective_parse_prompt_version == "objective_parse_v1"
+    assert settings.objective_parse_prompt_version == "objective_parse_v2"
     assert settings.objectives_split_prompt_version == "objectives_split_v1"
     assert settings.objectives_max_input_chars == 60_000
     assert settings.keyword_languages == ("en", "nl", "fr")
@@ -513,6 +513,6 @@ def test_objective_limits_and_prompts_are_read_from_the_environment(tmp_path: Pa
     assert settings.objectives_split_prompt_version == "ocr_page_v1"
 
 
-@pytest.mark.parametrize("prompt", ["objective_parse_v1", "objectives_split_v1"])
+@pytest.mark.parametrize("prompt", ["objective_parse_v2", "objectives_split_v1"])
 def test_default_objective_prompt_files_exist(prompt: str) -> None:
     assert load_prompt(prompt).text.strip()

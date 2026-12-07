@@ -25,7 +25,7 @@ This change implements stage 3 of the plan in full.
 - **Data years from the counting rules, by code.** The years are the four-digit years written next to the word `data` or after `FY` in the counting-rules section. If there are none, the years come from a setting (default `2024, 2025`) with a `warning:` line.
 - **One Sonnet call per objective.** It receives the objective's text, the whole counting-rules section and the whole definitions section. Code checks every answer. A failing answer gets one corrected retry; if it still fails, the objective is `unavailable` with a cause. A partial parse is never used. The answer holds:
   - the number and the title;
-  - the **reading rule**: either "the state on a day" (month, day, and the offset in years from the data year) or "what happened during the data year". It comes with the section it was taken from and a verbatim quote;
+  - the **reading rule**: either "the state on a day" (month, day, and the offset in years from the data year) or "events of the whole data year". It comes with the section it was taken from and a verbatim quote;
   - the **conditions**, each with an id, a verbatim quote, the evidence items it relies on, the definitions it uses and the external norms it relies on. A condition can carry an optional **deadline** (month, day, year offset, quote).
     - a `numeric` condition has the quantity, its kind (`share`, `rate`, `count`, `amount`), a comparator, a threshold with the threshold as written, a unit, and the definitions of the numerator and of the base or denominator; `share` and `rate` must name a denominator;
     - a `semantic` condition says what must be established;
@@ -64,7 +64,7 @@ Out of scope:
 - Objectives written in a language other than English: the data-year rule by code reads English words only. Other layouts fall back to the default years with a warning.
 
 Done when (stage 3 criterion of the plan, stated without task file content):
-- the objective whose numeric threshold is a share of a headcount is split into its separate conditions (who the survey is sent to, what kind of survey counts, and the response share), and its numeric condition names its denominator as defined by the objective;
+- the objective whose numeric threshold is a share of a headcount is split into three conditions (whom it reaches, what kind of thing counts, and the share), and its numeric condition names its denominator as defined by the objective;
 - an objective whose counting rule fixes the situation at the end of the data year gets 31 December of each data year as its reading date;
 - the objective that excludes material whose sorting the law requires records that legal obligation as an external norm.
 
@@ -81,7 +81,7 @@ These are checked by a local run on the real objectives file. All ten parses are
 
 ## Impact
 
-- New package `esgcheck/objectives/`: splitting, data years, answer check, parse assembly, per-year dates, report. Two new prompt files: `objective_parse_v1.md` and `objectives_split_v1.md`.
+- New package `esgcheck/objectives/`: splitting, data years, answer check, parse assembly, per-year dates, report. Two new prompt files: `objective_parse_v2.md` and `objectives_split_v1.md`.
 - `esgcheck/quotes.py`: the existing strict matcher is reused on objective text, with Markdown emphasis removed before matching.
 - `esgcheck/settings.py`, `.env.example`, README, `KNOWN_LIMITATIONS.md`: the new settings and limits.
 - `esgcheck/cli.py`: reads the objectives file and calls the parser after the perimeter.

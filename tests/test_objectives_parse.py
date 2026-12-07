@@ -44,7 +44,7 @@ def test_each_objective_gets_its_own_request(tmp_path: Path) -> None:
     ):
         assert expected in water.input_text
     assert "Every board member" not in water.input_text
-    assert water.prompt.version == "objective_parse_v1"
+    assert water.prompt.version == "objective_parse_v2"
     assert water.structured is False
     assert water.schema is not None
 

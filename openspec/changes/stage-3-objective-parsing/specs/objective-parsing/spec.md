@@ -157,7 +157,7 @@ A parsed objective SHALL hold: number, title, reading rule, conditions, logic, e
 - **THEN** objective `7` is `parsed` with these conditions, this logic and this evidence item
 
 ### Requirement: Reading rule
-The reading rule SHALL be either `point` (the state on a day given by month, day and a year offset of 0 to 2 from the data year) or `period` (what happened during the data year). It SHALL name its source (`objective` or `counting_rules`) and carry a verbatim quote. Month and day SHALL form a real date.
+The reading rule SHALL be either `point` (the state on a day given by month, day and a year offset of 0 to 2 from the data year) or `period` (events of the whole data year). It SHALL name its source (`objective` or `counting_rules`) and carry a verbatim quote. Month and day SHALL form a real date.
 
 #### Scenario: Read on 31 December
 - **GIVEN** a recorded answer for objective `2` with reading rule `point`, month `12`, day `31`, year offset `0`, source `counting_rules`, quote `Objective 2 looks at the situation on 31 December of the data year`

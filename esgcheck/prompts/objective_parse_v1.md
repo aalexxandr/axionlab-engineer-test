@@ -26,7 +26,7 @@ The number and the title of the objective as the text writes them.
 ## reading: on which date the objective is read
 
 - `point`: the state on one day counts. Give `month`, `day` and `year_offset` (0: in the data year; 1: in the year after).
-- `period`: what happens during the data year counts. `month`, `day` and `year_offset` are `null`.
+- `period`: events of the whole data year count. `month`, `day` and `year_offset` are `null`.
 
 The rule is usually in the counting rules, sometimes in the objective. `source` is one of those two, with the quote that states the rule.
 

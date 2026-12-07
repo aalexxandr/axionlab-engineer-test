@@ -7,7 +7,7 @@ The system SHALL provide these settings with these defaults:
 
 | Setting | Default |
 |---|---|
-| objective parse prompt version | `objective_parse_v1` |
+| objective parse prompt version | `objective_parse_v2` |
 | objectives split prompt version | `objectives_split_v1` |
 | largest input of one objectives request | `60000` characters |
 | keyword languages | `en, nl, fr` |
@@ -17,7 +17,7 @@ The system SHALL provide these settings with these defaults:
 #### Scenario: Defaults without any override
 - **GIVEN** an environment with no `ESGCHECK_*` variables
 - **WHEN** the settings are loaded
-- **THEN** the parse and split prompt versions are `objective_parse_v1` and `objectives_split_v1`
+- **THEN** the parse and split prompt versions are `objective_parse_v2` and `objectives_split_v1`
 - **AND** the objectives input limit is `60000`, the keyword languages are `en, nl, fr`, the default data years are `2024, 2025` and the longest Jev question is `300`
 
 #### Scenario: Lists from the environment

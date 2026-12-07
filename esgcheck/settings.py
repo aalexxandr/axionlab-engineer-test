@@ -60,7 +60,7 @@ class Settings:
     perimeter_prompt_version: str = "perimeter_v1"
     catalogue_max_input_chars: int = 120_000
     perimeter_max_input_chars: int = 400_000
-    objective_parse_prompt_version: str = "objective_parse_v1"
+    objective_parse_prompt_version: str = "objective_parse_v2"
     objectives_split_prompt_version: str = "objectives_split_v1"
     objectives_max_input_chars: int = 60_000
     keyword_languages: tuple[str, ...] = ("en", "nl", "fr")

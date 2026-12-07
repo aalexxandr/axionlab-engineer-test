@@ -47,7 +47,7 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 7. The real objectives file
 
-- [ ] 7.1 Integration check, not a unit test (local data, never committed): run `python -m esgcheck input_data/objectives.md input_data/dataroom/ out.csv` twice with an Anthropic key. Read the parse of all ten objectives in the log against the file by hand: conditions, logic, bases, reading rules, deadlines, evidence items, external norms, questions and keywords. Check the three points of the done-when criterion in the proposal. Check that the split method is `code` and that the second run shows `calls 0` on the `objectives:` line. Record in `plan.md` the calls, the time, every wrong parse and the prompt fix that resolved it; errors are fixed in the prompt (as `objective_parse_v2` if v1 has been committed), never in code.
+- [x] 7.1 Integration check, not a unit test (local data, never committed): run `python -m esgcheck input_data/objectives.md input_data/dataroom/ out.csv` twice with an Anthropic key. Read the parse of all ten objectives in the log against the file by hand: conditions, logic, bases, reading rules, deadlines, evidence items, external norms, questions and keywords. Check the three points of the done-when criterion in the proposal. Check that the split method is `code` and that the second run shows `calls 0` on the `objectives:` line. Record in `plan.md` the calls, the time, every wrong parse and the prompt fix that resolved it; errors are fixed in the prompt (as `objective_parse_v2` if v1 has been committed), never in code.
 
 ## Workflow follow-up
 

@@ -141,9 +141,12 @@ Later stages depend on these types, not on the JSON.
 
 ### D9. Prompts
 
-`objective_parse_v1.md` and `objectives_split_v1.md` are written with `prompt-engineering-patterns`:
+`objective_parse_v2.md` (v1 was replaced after the first run on a real file) and `objectives_split_v1.md` are written with `prompt-engineering-patterns`:
 - the role and the inputs;
 - condition granularity: split at every requirement that can be checked on its own, and keep alternatives as `any`;
+- whether the required thing is of the defined kind is a condition of its own; other definitions add none;
+- one figure that several kinds of case add up to is one condition, and counting rules are not conditions;
+- a trigger on a company-wide figure is a numeric "nothing is required" route joined by `any`, so that code compares it; a trigger that picks out single items stays inside one semantic condition;
 - numeric versus semantic;
 - the base or denominator exactly as the objective or a definition states it;
 - a deadline inside a condition is different from the reading rule;
