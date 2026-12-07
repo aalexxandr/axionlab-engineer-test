@@ -521,3 +521,13 @@ def test_a_copy_adds_its_stance_estimate_and_date_to_a_neutral_fact(tmp_path: Pa
 
     [kept] = [f for f in run.result.facts if f.path == "c_reuse.csv"]
     assert (kept.stance, kept.estimate, kept.event_date) == ("contradicts", True, "2022-03-01")
+
+
+def test_a_limit_reached_while_asking_jev_gives_one_warning(tmp_path: Path) -> None:
+    # one suggestion, one extraction and one Jev request; the other documents are refused
+    run = Absence(tmp_path, max_model_requests=3)
+
+    [warning] = [line for line in warnings(run.log) if "ESGCHECK_MAX_MODEL_REQUESTS" in line]
+    assert "no more model requests" in warning
+    assert any("Jev is not available for 2 of 3 documents" in line for line in run.log.lines)
+    assert run.item().state == "unconfirmed"

@@ -16,6 +16,7 @@ from esgcheck.documents import (
     Document,
     ExtractionReport,
     pack,
+    refused_by_limit,
     text_parts,
 )
 from esgcheck.evidence.answer import ANSWER_SCHEMA, Known, check_answer
@@ -169,8 +170,11 @@ class _Absence:
                 failed[key] = answer.reason
         if failed:
             causes = "; ".join(sorted(set(failed.values())))
-            self.logger.warning(
-                "Jev is not available for %d of %d documents (%s): the main model scans them",
+            # When only a run limit stopped Jev, the budget has already warned.
+            ordinary = [cause for cause in failed.values() if not refused_by_limit(cause)]
+            self.logger.log(
+                logging.WARNING if ordinary else logging.INFO,
+                "Jev is not available for %d of %d documents (%s): they go to the main model",
                 len(failed),
                 len(keys),
                 causes,
