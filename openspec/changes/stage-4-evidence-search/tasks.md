@@ -52,7 +52,7 @@
 
 - [x] 7.1 Wire the search into the command with the `evidence:` and per-year lines; verify by the three CLI scenarios
 - [x] 7.2 README (what the stage does, the TypeSafe key, new limits) and `KNOWN_LIMITATIONS.md`; verify the documented command runs with a request limit of 0
-- [ ] 7.3 Ask the owner before the run: state the number of requests and the cost; run one objective first and report its tokens
+- [x] 7.3 Ask the owner before the run: state the number of requests and the cost; run one objective first and report its tokens
 - [ ] 7.4 One full run on the real files, then a second run showing `calls 0`; check the stage's "done when" and the verified facts by hand, keep notes only in `.agent-reports/`, update `plan.md`
 
 ## Workflow follow-up
