@@ -9,6 +9,7 @@ from esgcheck.catalogue.card import Card
 from esgcheck.catalogue.company import normalize
 from esgcheck.catalogue.text import document_text
 from esgcheck.documents import Document, Unit
+from esgcheck.log import log_cause
 from esgcheck.model.client import JsonAnswer, ModelClient
 from esgcheck.model.prompts import load_prompt
 from esgcheck.perimeter.answer import PERIMETER_SCHEMA, check_perimeter
@@ -228,7 +229,7 @@ def _build(
     text = SEPARATOR.join(full_text(document) for document in sent)
     result = model.ask_json(prompt, text, PERIMETER_SCHEMA, check_perimeter)
     if not isinstance(result, JsonAnswer):
-        logger.warning("the perimeter was not built (%s)", result.reason)
+        log_cause(logger, result.reason, "the perimeter was not built (%s)", result.reason)
         return Perimeter()
     answer = result.value
     assert isinstance(answer, dict)  # the check has accepted it

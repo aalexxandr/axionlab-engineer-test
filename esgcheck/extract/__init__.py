@@ -18,6 +18,7 @@ from esgcheck.documents import (
 from esgcheck.extract.csv_file import extract_csv
 from esgcheck.extract.pdf import extract_pdf
 from esgcheck.extract.xlsx import extract_xlsx
+from esgcheck.log import log_cause
 from esgcheck.model.client import ModelClient
 from esgcheck.settings import Settings
 
@@ -97,7 +98,7 @@ def _log(report: ExtractionReport, logger: logging.Logger) -> None:
         if any(REPAIRED in unit.flags for unit in document.units):
             logger.warning("%s: repaired while reading, content may be incomplete", document.path)
     for page_error in report.page_errors:
-        logger.warning("%s: %s", page_error.path, page_error.cause)
+        log_cause(logger, page_error.cause, "%s: %s", page_error.path, page_error.cause)
     if report.not_recognised:
         count = report.not_recognised
         verb = "page was" if count == 1 else "pages were"

@@ -516,3 +516,53 @@ def test_objective_limits_and_prompts_are_read_from_the_environment(tmp_path: Pa
 @pytest.mark.parametrize("prompt", ["objective_parse_v2", "objectives_split_v1"])
 def test_default_objective_prompt_files_exist(prompt: str) -> None:
     assert load_prompt(prompt).text.strip()
+
+
+def test_spend_limits_and_prices_defaults(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert settings.max_model_requests == 500
+    assert settings.max_run_cost_usd == 5.0
+    assert settings.model_input_usd_per_mtok == 2.0
+    assert settings.model_output_usd_per_mtok == 10.0
+    assert settings.ocr_input_usd_per_mtok == 0.1
+    assert settings.ocr_output_usd_per_mtok == 0.5
+
+
+def test_spend_limits_and_prices_can_be_overridden(tmp_path: Path) -> None:
+    env = {
+        "ESGCHECK_MAX_MODEL_REQUESTS": "0",
+        "ESGCHECK_MAX_RUN_COST_USD": "0.25",
+        "ESGCHECK_MODEL_INPUT_USD_PER_MTOK": "3",
+        "ESGCHECK_MODEL_OUTPUT_USD_PER_MTOK": "20",
+        "ESGCHECK_OCR_INPUT_USD_PER_MTOK": "0",
+        "ESGCHECK_OCR_OUTPUT_USD_PER_MTOK": "1.5",
+    }
+
+    settings = load_settings(env, tmp_path)
+
+    assert settings.max_model_requests == 0
+    assert settings.max_run_cost_usd == 0.25
+    assert settings.model_input_usd_per_mtok == 3.0
+    assert settings.model_output_usd_per_mtok == 20.0
+    assert settings.ocr_input_usd_per_mtok == 0.0
+    assert settings.ocr_output_usd_per_mtok == 1.5
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ESGCHECK_MAX_MODEL_REQUESTS", "-1"),
+        ("ESGCHECK_MAX_MODEL_REQUESTS", "2.5"),
+        ("ESGCHECK_MAX_RUN_COST_USD", "nan"),
+        ("ESGCHECK_MAX_RUN_COST_USD", "inf"),
+        ("ESGCHECK_MAX_RUN_COST_USD", "-0.01"),
+        ("ESGCHECK_MODEL_INPUT_USD_PER_MTOK", "-2"),
+        ("ESGCHECK_MODEL_OUTPUT_USD_PER_MTOK", "$10"),
+        ("ESGCHECK_OCR_INPUT_USD_PER_MTOK", "free"),
+        ("ESGCHECK_OCR_OUTPUT_USD_PER_MTOK", "1,5"),
+    ],
+)
+def test_bad_spend_setting_is_rejected(tmp_path: Path, name: str, value: str) -> None:
+    with pytest.raises(SettingsError, match=name):
+        load_settings({name: value}, tmp_path)

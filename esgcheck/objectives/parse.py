@@ -4,7 +4,7 @@ import logging
 from dataclasses import replace
 
 from esgcheck.documents import NO_KEY
-from esgcheck.log import stage_logger
+from esgcheck.log import log_cause, stage_logger
 from esgcheck.model.client import ModelClient, Unavailable
 from esgcheck.model.prompts import load_prompt
 from esgcheck.objectives.answer import Sources, build_parse, check_answer, plain_decimal
@@ -71,8 +71,11 @@ def _warn(objectives: tuple[Objective, ...], logger: logging.Logger) -> None:
         logger.warning("the objectives were not parsed: %s", NO_KEY)
     for objective in objectives:
         if objective.cause and objective.cause != NO_KEY:
-            stage_logger(logger, objective=objective.number).warning(
-                "the objective was not parsed: %s", objective.cause
+            log_cause(
+                stage_logger(logger, objective=objective.number),
+                objective.cause,
+                "the objective was not parsed: %s",
+                objective.cause,
             )
 
 

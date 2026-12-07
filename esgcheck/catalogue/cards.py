@@ -7,6 +7,7 @@ from esgcheck.catalogue.card import CARD_SCHEMA, Card, Section, check_card
 from esgcheck.catalogue.outline import build_outline
 from esgcheck.catalogue.text import document_text
 from esgcheck.documents import NOT_RECOGNIZED, Document
+from esgcheck.log import log_cause
 from esgcheck.model.client import JsonAnswer, ModelClient
 from esgcheck.model.prompts import Prompt, load_prompt
 from esgcheck.settings import Settings
@@ -131,5 +132,5 @@ def build_cards(
     )
     for card in cards:
         if card.status == "unavailable":
-            logger.warning("%s: no card from the model (%s)", card.path, card.cause)
+            log_cause(logger, card.cause, "%s: no card from the model (%s)", card.path, card.cause)
     return tuple(cards)

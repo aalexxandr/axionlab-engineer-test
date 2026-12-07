@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from esgcheck.catalogue.card import Card
 from esgcheck.catalogue.cards import clean_lower, clean_texts, is_unread
 from esgcheck.documents import ExtractionReport
+from esgcheck.log import log_cause
 from esgcheck.model.client import JsonAnswer, ModelClient
 from esgcheck.model.prompts import load_prompt
 from esgcheck.settings import Settings
@@ -87,7 +88,13 @@ def build_file_name_cards(
     def ask(batch: list[str]) -> list[Card]:
         result = model.ask_json(prompt, "\n".join(batch), FILE_NAME_SCHEMA, check_files)
         if not isinstance(result, JsonAnswer):
-            logger.warning("%d files: no card from the model (%s)", len(batch), result.reason)
+            log_cause(
+                logger,
+                result.reason,
+                "%d files: no card from the model (%s)",
+                len(batch),
+                result.reason,
+            )
             return [_failed(path, result.reason) for path in batch]
         answer = result.value
         assert isinstance(answer, dict)  # the check has accepted it

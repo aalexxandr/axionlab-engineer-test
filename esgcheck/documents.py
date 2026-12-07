@@ -15,6 +15,14 @@ FORMULA_UNRESOLVED = "formula_unresolved"
 REPAIRED = "repaired"
 
 NO_KEY = "no Anthropic API key"
+# Why a request was not sent: a limit of the run was reached.
+REQUEST_LIMIT = "the run's model request limit was reached (ESGCHECK_MAX_MODEL_REQUESTS)"
+COST_LIMIT = "the run's cost limit was reached (ESGCHECK_MAX_RUN_COST_USD)"
+
+
+def refused_by_limit(cause: str) -> bool:
+    """Whether a cause says that a limit of the run refused the request."""
+    return REQUEST_LIMIT in cause or COST_LIMIT in cause
 
 
 @dataclass(frozen=True)

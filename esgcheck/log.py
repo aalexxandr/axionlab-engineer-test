@@ -5,6 +5,8 @@ import time
 from collections.abc import Callable, MutableMapping
 from typing import Any
 
+from esgcheck.documents import refused_by_limit
+
 _FIELDS = ("stage", "objective", "calls")
 
 
@@ -20,6 +22,20 @@ class FieldFormatter(logging.Formatter):
         if record.exc_info:
             line += "\n" + self.formatException(record.exc_info)
         return line
+
+
+def log_cause(
+    logger: logging.Logger | logging.LoggerAdapter[logging.Logger],
+    cause: str,
+    message: str,
+    *args: object,
+) -> None:
+    """Log why one item has no model result.
+
+    A warning, but an info line when a run limit refused the request: the model client has
+    already warned once that the limit was reached.
+    """
+    logger.log(logging.INFO if refused_by_limit(cause) else logging.WARNING, message, *args)
 
 
 def stage_logger(

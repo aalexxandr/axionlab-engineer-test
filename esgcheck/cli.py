@@ -16,7 +16,7 @@ from esgcheck.catalogue.dataroom import catalogue_dataroom
 from esgcheck.extract import extract_dataroom
 from esgcheck.log import FieldFormatter, Stopwatch
 from esgcheck.model import build_client
-from esgcheck.model.client import Transport
+from esgcheck.model.client import ModelClient, Transport
 from esgcheck.objectives.parse import read_objectives
 from esgcheck.perimeter.build import build_perimeter
 from esgcheck.settings import Settings, SettingsError, load_settings
@@ -115,6 +115,12 @@ def _report_keys(logger: logging.Logger, settings: Settings) -> None:
         logger.info("Jev key: available")
 
 
+def _report_spend(logger: logging.Logger, model: ModelClient) -> None:
+    logger.info("spend: %s, refused %d", model.spend, model.refused)
+    for version, spend in sorted(model.spend_by_prompt().items()):
+        logger.info("spend: prompt %s: %s", version, spend)
+
+
 def _render_csv() -> str:
     buffer = io.StringIO()
     csv.writer(buffer, lineterminator="\n").writerow(HEADER)
@@ -157,10 +163,13 @@ def main(
     # A relative cache folder is relative to the working folder, not to the process.
     settings = dataclasses.replace(settings, cache_dir=cwd / settings.cache_dir)
     model = build_client(settings, logger, transport=transport, sleep=sleep)
-    extraction = extract_dataroom(cwd / args.dataroom, settings, logger, model)
-    cards = catalogue_dataroom(extraction.report, settings, model, logger)
-    build_perimeter(cards, extraction.documents, settings, model, logger)
-    read_objectives(objectives_text, settings, model, logger)  # used from stage 4 on
+    try:
+        extraction = extract_dataroom(cwd / args.dataroom, settings, logger, model)
+        cards = catalogue_dataroom(extraction.report, settings, model, logger)
+        build_perimeter(cards, extraction.documents, settings, model, logger)
+        read_objectives(objectives_text, settings, model, logger)  # used from stage 4 on
+    finally:  # what was spent is said also when the run is interrupted
+        _report_spend(logger, model)
     try:
         _write_atomically(cwd / args.output, _render_csv())
     except OSError as error:

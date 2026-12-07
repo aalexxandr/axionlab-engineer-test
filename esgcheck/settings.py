@@ -1,6 +1,7 @@
 """Settings: defaults for models, thresholds and caps, with ESGCHECK_* overrides."""
 
 import io
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -69,6 +70,12 @@ class Settings:
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
+    max_model_requests: int = 500  # per run, retries included
+    max_run_cost_usd: float = 5.0  # per run, estimated from the prices below
+    model_input_usd_per_mtok: float = 2.0  # US dollars per million tokens of the main model
+    model_output_usd_per_mtok: float = 10.0
+    ocr_input_usd_per_mtok: float = 0.1  # the same for the scan model
+    ocr_output_usd_per_mtok: float = 0.5
     anthropic_api_key: Secret | None = None
     typesafe_api_key: Secret | None = None
     warnings: tuple[str, ...] = ()
@@ -134,17 +141,36 @@ def _prompt_version(env: Mapping[str, str], field: str, default: str) -> str:
     return raw
 
 
-def _probability(env: Mapping[str, str], field: str, default: float) -> float:
+def _number(env: Mapping[str, str], field: str) -> tuple[str, float] | None:
+    """(variable name, value) of an override that is a number, or None when there is none."""
     found = _override(env, field)
     if found is None:
-        return default
+        return None
     variable, raw = found
     try:
-        value = float(raw)
+        return variable, float(raw)
     except ValueError:
         raise SettingsError(f"{variable} must be a number, got {raw!r}") from None
+
+
+def _probability(env: Mapping[str, str], field: str, default: float) -> float:
+    found = _number(env, field)
+    if found is None:
+        return default
+    variable, value = found
     if not 0.0 <= value <= 1.0:
         raise SettingsError(f"{variable} must be between 0 and 1, got {value}")
+    return value
+
+
+def _amount(env: Mapping[str, str], field: str, default: float) -> float:
+    """A sum of money or a price: a finite number of zero or more."""
+    found = _number(env, field)
+    if found is None:
+        return default
+    variable, value = found
+    if not math.isfinite(value) or value < 0:
+        raise SettingsError(f"{variable} must be a finite number of zero or more, got {value}")
     return value
 
 
@@ -320,6 +346,22 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
             defaults.model_timeout_seconds,
             minimum=5,
             maximum=3600,
+        ),
+        max_model_requests=_count(
+            env, "max_model_requests", defaults.max_model_requests, minimum=0
+        ),
+        max_run_cost_usd=_amount(env, "max_run_cost_usd", defaults.max_run_cost_usd),
+        model_input_usd_per_mtok=_amount(
+            env, "model_input_usd_per_mtok", defaults.model_input_usd_per_mtok
+        ),
+        model_output_usd_per_mtok=_amount(
+            env, "model_output_usd_per_mtok", defaults.model_output_usd_per_mtok
+        ),
+        ocr_input_usd_per_mtok=_amount(
+            env, "ocr_input_usd_per_mtok", defaults.ocr_input_usd_per_mtok
+        ),
+        ocr_output_usd_per_mtok=_amount(
+            env, "ocr_output_usd_per_mtok", defaults.ocr_output_usd_per_mtok
         ),
         anthropic_api_key=_secret(env, _ANTHROPIC_KEY),
         typesafe_api_key=_secret(env, _TYPESAFE_KEY),
