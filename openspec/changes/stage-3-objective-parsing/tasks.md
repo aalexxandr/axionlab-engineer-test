@@ -10,10 +10,10 @@ Each numbered group is one review and test cycle (see `CLAUDE.md`). Work on the 
 
 ## 2. Splitting the objectives file by code, and the data years
 
-- [ ] 2.1 Test first, then code: the data model of the split (`ObjectivesFile`, `Objective` with status and cause) and the heading split (D2): objective headings at any level with `.` or `)`, numbers as written, text up to the next heading of the same or a higher level, counting-rules and definitions sections found by heading word stems. Test headings must not copy headings of the task files. Verify "Sample file", "Objective text stops at a higher heading" and "Number with a closing parenthesis".
-- [ ] 2.2 Test first, then code: when the fallback is needed (no objective, a duplicate number, no counting-rules section). With no model available, the result is no objectives and a `warning:` line. Verify "Duplicate number" and "Empty file" with no key, and that a file without a definitions section is split by code with empty definitions.
-- [ ] 2.3 Test first, then code: the data years (D4). Verify "Years written with data", "Fiscal years" and "No year in the counting rules", plus `data year 2021` and a year outside 1900–2100 that is ignored.
-- [ ] 2.4 Record in `KNOWN_LIMITATIONS.md`: the heading words that identify the sections, and data years read from English wording only. Verify that both entries name the fallback that applies.
+- [x] 2.1 Test first, then code: the data model of the split (`ObjectivesFile`, `Objective` with status and cause) and the heading split (D2): objective headings at any level with `.` or `)`, numbers as written, text up to the next heading of the same or a higher level, counting-rules and definitions sections found by heading word stems. Test headings must not copy headings of the task files. Verify "Sample file", "Objective text stops at a higher heading" and "Number with a closing parenthesis".
+- [x] 2.2 Test first, then code: when the fallback is needed (no objective, a duplicate number, no counting-rules section). With no model available, the result is no objectives and a `warning:` line. Verify "Duplicate number" and "Empty file" with no key, and that a file without a definitions section is split by code with empty definitions.
+- [x] 2.3 Test first, then code: the data years (D4). Verify "Years written with data", "Fiscal years" and "No year in the counting rules", plus `data year 2021` and a year outside 1900–2100 that is ignored.
+- [x] 2.4 Record in `KNOWN_LIMITATIONS.md`: the heading words that identify the sections, and data years read from English wording only. Verify that both entries name the fallback that applies.
 
 ## 3. Split fallback by the model
 

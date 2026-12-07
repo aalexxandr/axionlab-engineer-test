@@ -35,13 +35,15 @@ See `proposal.md` for the motivation and the scope, and the delta specs for the 
 
 ### D2. Split by code
 
-A line is an objective heading when it matches `^#{1,6}\s+(\d+[A-Za-z]?)\s*[.)]\s+(\S.*?)\s*#*\s*$`. The number is kept as written (`15`, `4a`). The objective text runs from its heading line to the line before the next heading whose level is the same or higher (fewer or equal `#`).
+A line is an objective heading when it matches `^#{1,6}\s+(\d+[A-Za-z]?)\s*[.)]\s+(\S.*?)\s*#*\s*$`. Emphasis markers (`**`, `__`, `*`, backtick) are removed from a heading before it is read, so `**5. Title**` is an objective. The number is kept as written (`15`, `4a`). The objective text runs from its heading line to the line before the next heading whose level is the same or higher (fewer or equal `#`).
 
 The counting-rules and definitions sections are headings whose case-folded title matches one of the word stems kept as module constants:
-- counting rules: a word of the title starts with `count`, `scor` or `assess`, or the title is `rules`;
+- counting rules: a word of the title is `count`, `counts`, `counted` or `counting` (so `Country` does not match), or starts with `scor` or `assess`, or the title is `rules`;
 - definitions: a word of the title starts with `definition`, `glossar` or is `terms`.
 
 These are generic layout stems, not task content, so they stay in code rather than in settings. Any other layout goes to the model fallback.
+
+Only headings without a number are section headings, so an objective titled with one of these words (`Risk assessment`) stays an objective. A heading whose section holds an objective heading is not a section either: it is a title above the objectives. Nor is a sub-heading inside an objective: it belongs to that objective. When the split fails, the sections found by headings are kept, so the data years are still read from them. When no split is usable, the split method is `none`.
 
 The fallback is triggered by: no objective heading, a duplicate number, or no counting-rules section. A missing definitions section is not a trigger, because a file may have no definitions; the definitions text is then empty.
 
