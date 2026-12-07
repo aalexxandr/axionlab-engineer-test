@@ -9,11 +9,11 @@
 
 ## 2. Model layer: shared cached part, long answers, spend
 
-- [ ] 2.1 Move limit and spend bookkeeping into a shared object with no change of behaviour; verify the existing spend tests still pass
-- [ ] 2.2 Requests with a shared part: cache marker, disk key over both parts, first-alone ordering; verify by the "shared part" scenarios
-- [ ] 2.3 Cache-write and cache-read tokens in usage, price and `spend:` lines; verify by the price scenarios
-- [ ] 2.4 Streaming evidence requests with their own limit, timeout and effort, and their settings with validation; check the SDK shapes in the documentation first; verify by the cut-off and bad-value scenarios
-- [ ] 2.5 Document the new settings in `.env.example`; verify `tests/test_env_example.py` passes
+- [x] 2.1 Move limit and spend bookkeeping into a shared object with no change of behaviour; verify the existing spend tests still pass
+- [x] 2.2 Requests with a shared part: cache marker, disk key over both parts, first-alone ordering; verify by the "shared part" scenarios
+- [x] 2.3 Cache-write and cache-read tokens in usage, price and `spend:` lines; verify by the price scenarios
+- [x] 2.4 Streaming evidence requests with their own limit, timeout and effort, and their settings with validation; check the SDK shapes in the documentation first; verify by the cut-off and bad-value scenarios
+- [x] 2.5 Document the new settings in `.env.example`; verify `tests/test_env_example.py` passes
 - [ ] 2.6 Live mechanics check, at most 3 requests over an invented example: the second request reads the prompt cache; save the answers under `.agent-reports/`
 
 ## 3. Facts and their checks

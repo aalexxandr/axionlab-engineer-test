@@ -16,6 +16,7 @@ from esgcheck.model.anthropic_transport import AnthropicTransport
 from esgcheck.model.client import (
     Answer,
     KeyRejectedError,
+    LongAnswer,
     ModelError,
     Reply,
     Request,
@@ -44,6 +45,8 @@ class Block:
 class Usage:
     input_tokens: int = 1000
     output_tokens: int = 500
+    cache_creation_input_tokens: int | None = None
+    cache_read_input_tokens: int | None = None
 
 
 @dataclass
@@ -54,9 +57,30 @@ class Response:
 
 
 @dataclass
+class FakeStream:
+    outcome: Response | Exception
+
+    def __enter__(self) -> "FakeStream":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def get_final_message(self) -> Response:
+        if isinstance(self.outcome, Exception):
+            raise self.outcome
+        return self.outcome
+
+
+@dataclass
 class FakeMessages:
     outcome: Response | Exception
     calls: list[dict[str, Any]] = field(default_factory=list)
+    streamed: list[dict[str, Any]] = field(default_factory=list)
+
+    def stream(self, **kwargs: Any) -> FakeStream:
+        self.streamed.append(kwargs)
+        return FakeStream(self.outcome)
 
     def create(self, **kwargs: Any) -> Response:
         self.calls.append(kwargs)
@@ -314,3 +338,88 @@ def test_a_cut_off_answer_names_the_setting_to_raise() -> None:
 
     with pytest.raises(ModelError, match="ESGCHECK_MODEL_MAX_TOKENS"):
         transport.send(REQUEST)
+
+
+SHARED_REQUEST = dataclasses.replace(TEXT_REQUEST, shared="every document")
+
+
+def test_a_shared_part_follows_the_prompt_and_is_marked_for_the_prompt_cache() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+
+    transport.send(SHARED_REQUEST)
+
+    assert messages.calls[0]["system"] == [
+        {"type": "text", "text": "Describe the document."},
+        {"type": "text", "text": "every document", "cache_control": {"type": "ephemeral"}},
+    ]
+
+
+def test_a_schema_sent_as_text_comes_after_the_cached_part() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+
+    transport.send(dataclasses.replace(SHARED_REQUEST, structured=False))
+
+    prompt, shared, schema = messages.calls[0]["system"]
+    assert (prompt["text"], shared["text"]) == ("Describe the document.", "every document")
+    assert "cache_control" in shared and "cache_control" not in schema
+    assert json.loads(schema["text"][schema["text"].index("{") :]) == SCHEMA
+
+
+def test_the_prompt_cache_tokens_of_an_answer_are_reported() -> None:
+    transport, _ = transport_for(
+        Response([Block("text", "{}")], usage=Usage(1000, 500, 100_000, 7))
+    )
+
+    assert transport.send(SHARED_REQUEST) == Reply("{}", 1000, 500, 100_000, 7)
+
+
+LONG = LongAnswer(24000, 600, "high", "ESGCHECK_EVIDENCE_MAX_TOKENS")
+LONG_REQUEST = dataclasses.replace(SHARED_REQUEST, max_tokens=24000, long=LONG)
+
+
+def test_a_long_answer_is_streamed_with_its_own_timeout_and_effort() -> None:
+    transport, messages = transport_for(Response([Block("text", "{}")]))
+
+    assert transport.send(LONG_REQUEST).text == "{}"
+
+    assert messages.calls == []
+    [call] = messages.streamed
+    assert (call["max_tokens"], call["timeout"]) == (24000, 600.0)
+    assert call["output_config"] == {
+        "effort": "high",
+        "format": {"type": "json_schema", "schema": SCHEMA},
+    }
+
+
+def test_a_cut_off_long_answer_names_its_own_setting() -> None:
+    transport, _ = transport_for(Response([Block("text", "half")], "max_tokens"))
+
+    with pytest.raises(ModelError, match="ESGCHECK_EVIDENCE_MAX_TOKENS"):
+        transport.send(LONG_REQUEST)
+
+
+def stream_error(kind: str) -> anthropic.APIStatusError:
+    """What the SDK raises for an `error` event inside a stream that began with HTTP 200."""
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx2.Response(200, request=request)
+    body = {"type": "error", "error": {"type": kind, "message": "x"}}
+    return anthropic.APIStatusError("failed", response=response, body=body)
+
+
+@pytest.mark.parametrize(
+    "kind", ["overloaded_error", "api_error", "rate_limit_error", "timeout_error"]
+)
+def test_a_temporary_error_inside_a_stream_is_retryable(kind: str) -> None:
+    transport, _ = transport_for(stream_error(kind))
+
+    with pytest.raises(RetryableError, match=kind):
+        transport.send(LONG_REQUEST)
+
+
+def test_another_error_inside_a_stream_is_a_plain_error() -> None:
+    transport, _ = transport_for(stream_error("invalid_request_error"))
+
+    with pytest.raises(ModelError, match="invalid_request_error") as caught:
+        transport.send(LONG_REQUEST)
+
+    assert not isinstance(caught.value, RetryableError | KeyRejectedError)

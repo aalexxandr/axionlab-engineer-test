@@ -218,3 +218,42 @@ def test_a_billed_empty_answer_is_counted(tmp_path: Path) -> None:
 
     assert isinstance(result, Unavailable)
     assert (client.spend.input_tokens, client.spend.output_tokens) == (1000, 500)
+
+
+def test_prompt_cache_tokens_are_priced_and_shown(tmp_path: Path) -> None:
+    client, _, log = client_for(tmp_path, [Reply('{"title": "x"}', 1000, 500, 100_000, 0)])
+
+    client.ask_json(PROMPT, "doc", SCHEMA, accept)
+
+    # 1000 * 2 + 500 * 10 + 100000 * 2.50 = 257000 per million
+    assert str(client.spend) == (
+        "requests 1, input tokens 1000, output tokens 500, "
+        "cache written 100000, cache read 0, cost about $0.2570"
+    )
+    assert any("cache written 100000, cache read 0, about $0.2570" in line for line in log.lines)
+
+
+def test_cache_reads_have_their_own_price(tmp_path: Path) -> None:
+    client, _, _ = client_for(tmp_path, [Reply('{"title": "x"}', 0, 0, 0, 1_000_000)])
+
+    client.ask_json(PROMPT, "doc", SCHEMA, accept)
+
+    assert client.spend.cost_usd == pytest.approx(0.10)
+
+
+def test_spend_without_cache_tokens_reads_as_before(tmp_path: Path) -> None:
+    client, _, _ = client_for(tmp_path, [CARD])
+
+    client.ask_json(PROMPT, "doc", SCHEMA, accept)
+
+    assert str(client.spend) == (
+        "requests 1, input tokens 1000, output tokens 500, cost about $0.0070"
+    )
+
+
+def test_the_cache_tokens_of_a_cut_off_answer_are_counted(tmp_path: Path) -> None:
+    client, _, _ = client_for(tmp_path, [ModelError("cut off", 1000, 500, 100_000, 0)])
+
+    client.ask_json(PROMPT, "doc", SCHEMA, accept)
+
+    assert client.spend.cost_usd == pytest.approx(0.257)

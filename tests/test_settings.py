@@ -566,3 +566,58 @@ def test_spend_limits_and_prices_can_be_overridden(tmp_path: Path) -> None:
 def test_bad_spend_setting_is_rejected(tmp_path: Path, name: str, value: str) -> None:
     with pytest.raises(SettingsError, match=name):
         load_settings({name: value}, tmp_path)
+
+
+def test_evidence_search_defaults(tmp_path: Path) -> None:
+    settings = load_settings({}, tmp_path)
+
+    assert (
+        settings.jev_absence_threshold,
+        settings.estimate_window_chars,
+        settings.evidence_max_dataroom_chars,
+        settings.evidence_max_tokens,
+        settings.evidence_timeout_seconds,
+        settings.evidence_effort,
+        settings.absence_batch_chars,
+        settings.reread_max_input_chars,
+        settings.jev_max_state_chars,
+        settings.jev_max_request_chars,
+    ) == (0.3, 200, 1_200_000, 24_000, 600, "high", 60_000, 200_000, 60_000, 150_000)
+    assert (
+        settings.jev_input_usd_per_mtok,
+        settings.model_cache_write_usd_per_mtok,
+        settings.model_cache_read_usd_per_mtok,
+    ) == (0.042, 2.50, 0.10)
+    assert {"schatting", "estimate", "estimation", "ongeveer"} <= set(settings.estimate_markers)
+
+
+def test_estimate_markers_can_be_replaced(tmp_path: Path) -> None:
+    settings = load_settings({"ESGCHECK_ESTIMATE_MARKERS": " guess, ruw ,"}, tmp_path)
+
+    assert settings.estimate_markers == ("guess", "ruw")
+
+
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("ESGCHECK_JEV_ABSENCE_THRESHOLD", "2"),
+        ("ESGCHECK_ESTIMATE_WINDOW_CHARS", "0"),
+        ("ESGCHECK_EVIDENCE_MAX_DATAROOM_CHARS", "0"),
+        ("ESGCHECK_EVIDENCE_MAX_TOKENS", "0"),
+        ("ESGCHECK_EVIDENCE_TIMEOUT_SECONDS", "0"),
+        ("ESGCHECK_EVIDENCE_EFFORT", "extreme"),
+        ("ESGCHECK_ABSENCE_BATCH_CHARS", "many"),
+        ("ESGCHECK_REREAD_MAX_INPUT_CHARS", "0"),
+        ("ESGCHECK_JEV_MAX_STATE_CHARS", "0"),
+        ("ESGCHECK_JEV_MAX_REQUEST_CHARS", "1.5"),
+        ("ESGCHECK_JEV_INPUT_USD_PER_MTOK", "-1"),
+        ("ESGCHECK_MODEL_CACHE_WRITE_USD_PER_MTOK", "inf"),
+        ("ESGCHECK_MODEL_CACHE_READ_USD_PER_MTOK", "x"),
+        ("ESGCHECK_ESTIMATE_MARKERS", ","),
+    ],
+)
+def test_a_bad_evidence_setting_names_its_variable(
+    tmp_path: Path, variable: str, value: str
+) -> None:
+    with pytest.raises(SettingsError, match=variable):
+        load_settings({variable: value}, tmp_path)

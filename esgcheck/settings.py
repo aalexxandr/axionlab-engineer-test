@@ -20,6 +20,7 @@ _YEAR = re.compile(r"\d{4}", re.ASCII)
 FIRST_YEAR = 1900
 LAST_YEAR = 2100
 PROMPT_DIR = Path(__file__).parent / "prompts"
+_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
 class SettingsError(ValueError):
@@ -67,6 +68,29 @@ class Settings:
     keyword_languages: tuple[str, ...] = ("en", "nl", "fr")
     default_data_years: tuple[int, ...] = (2024, 2025)
     jev_question_max_chars: int = 300
+    jev_absence_threshold: float = 0.3  # a document at or above it is read again
+    jev_max_state_chars: int = 60_000  # the largest document slice of one Jev request
+    jev_max_request_chars: int = 150_000  # the slice and its questions together
+    estimate_markers: tuple[str, ...] = (
+        "schatting",
+        "geschat",
+        "raming",
+        "estimate",
+        "estimated",
+        "estimation",
+        "management estimate",
+        "approx",
+        "ongeveer",
+        "estimé",
+        "estimée",
+    )
+    estimate_window_chars: int = 200  # how far around a quote an estimate word counts
+    evidence_max_dataroom_chars: int = 1_200_000
+    evidence_max_tokens: int = 24_000
+    evidence_timeout_seconds: int = 600
+    evidence_effort: str = "high"
+    absence_batch_chars: int = 60_000
+    reread_max_input_chars: int = 200_000
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
@@ -76,6 +100,9 @@ class Settings:
     model_output_usd_per_mtok: float = 10.0
     ocr_input_usd_per_mtok: float = 0.1  # the same for the scan model
     ocr_output_usd_per_mtok: float = 0.5
+    model_cache_write_usd_per_mtok: float = 2.50  # the main model's prompt cache
+    model_cache_read_usd_per_mtok: float = 0.10
+    jev_input_usd_per_mtok: float = 0.042
     anthropic_api_key: Secret | None = None
     typesafe_api_key: Secret | None = None
     warnings: tuple[str, ...] = ()
@@ -216,6 +243,28 @@ def _years(env: Mapping[str, str], field: str, default: tuple[int, ...]) -> tupl
     return tuple(years)
 
 
+def _effort(env: Mapping[str, str], field: str, default: str) -> str:
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    if raw not in _EFFORTS:
+        raise SettingsError(f"{variable} must be one of {', '.join(_EFFORTS)}, got {raw!r}")
+    return raw
+
+
+def _words(env: Mapping[str, str], field: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    """A list of words or phrases separated by commas."""
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    words = tuple(item for item in _items(raw) if item)
+    if not words:
+        raise SettingsError(f"{variable} must name at least one word, got {raw!r}")
+    return words
+
+
 def _read_dotenv(cwd: Path) -> str:
     """The text of `.env` in `cwd`, or an empty text when there is no such file."""
     path = cwd / ".env"
@@ -334,6 +383,25 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
             minimum=20,
             maximum=2000,
         ),
+        jev_absence_threshold=_probability(
+            env, "jev_absence_threshold", defaults.jev_absence_threshold
+        ),
+        estimate_markers=_words(env, "estimate_markers", defaults.estimate_markers),
+        estimate_window_chars=_count(env, "estimate_window_chars", defaults.estimate_window_chars),
+        evidence_effort=_effort(env, "evidence_effort", defaults.evidence_effort),
+        evidence_max_dataroom_chars=_count(
+            env, "evidence_max_dataroom_chars", defaults.evidence_max_dataroom_chars
+        ),
+        evidence_max_tokens=_count(env, "evidence_max_tokens", defaults.evidence_max_tokens),
+        evidence_timeout_seconds=_count(
+            env, "evidence_timeout_seconds", defaults.evidence_timeout_seconds
+        ),
+        absence_batch_chars=_count(env, "absence_batch_chars", defaults.absence_batch_chars),
+        reread_max_input_chars=_count(
+            env, "reread_max_input_chars", defaults.reread_max_input_chars
+        ),
+        jev_max_state_chars=_count(env, "jev_max_state_chars", defaults.jev_max_state_chars),
+        jev_max_request_chars=_count(env, "jev_max_request_chars", defaults.jev_max_request_chars),
         keyword_languages=_languages(env, "keyword_languages", defaults.keyword_languages),
         default_data_years=_years(env, "default_data_years", defaults.default_data_years),
         model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
@@ -362,6 +430,15 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
         ),
         ocr_output_usd_per_mtok=_amount(
             env, "ocr_output_usd_per_mtok", defaults.ocr_output_usd_per_mtok
+        ),
+        model_cache_write_usd_per_mtok=_amount(
+            env, "model_cache_write_usd_per_mtok", defaults.model_cache_write_usd_per_mtok
+        ),
+        model_cache_read_usd_per_mtok=_amount(
+            env, "model_cache_read_usd_per_mtok", defaults.model_cache_read_usd_per_mtok
+        ),
+        jev_input_usd_per_mtok=_amount(
+            env, "jev_input_usd_per_mtok", defaults.jev_input_usd_per_mtok
         ),
         anthropic_api_key=_secret(env, _ANTHROPIC_KEY),
         typesafe_api_key=_secret(env, _TYPESAFE_KEY),
