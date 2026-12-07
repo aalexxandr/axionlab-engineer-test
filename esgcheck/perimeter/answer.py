@@ -1,6 +1,7 @@
 """The perimeter answer of the model: its JSON schema and its check."""
 
 from esgcheck.catalogue.card import is_iso_date
+from esgcheck.settings import FIRST_YEAR, LAST_YEAR
 
 EVENT_TYPES = (
     "acquisition",
@@ -14,7 +15,6 @@ EVENT_TYPES = (
 EVENT_ROLES = ("control_start", "control_end", "context")
 ENTITY_KINDS = ("legal_entity", "site")
 DECLARED_STATUSES = ("included", "excluded")
-FIRST_YEAR, LAST_YEAR = 1900, 2100
 
 _TEXT = {"type": "string"}
 _SOURCE = {"path": _TEXT, "address": _TEXT, "quote": _TEXT}

@@ -14,6 +14,10 @@ _TYPESAFE_KEY = "TYPESAFE_API_KEY"
 _JEV_VERSION = re.compile(r"jev-\d+\.\d+\.\d+", re.ASCII)
 _JEV_ALIAS = re.compile(r"jev-[a-z]+", re.ASCII)
 _PROMPT_NAME = re.compile(r"[A-Za-z0-9_]+", re.ASCII)
+_LANGUAGE = re.compile(r"[a-z]{2}", re.ASCII)
+_YEAR = re.compile(r"\d{4}", re.ASCII)
+FIRST_YEAR = 1900
+LAST_YEAR = 2100
 PROMPT_DIR = Path(__file__).parent / "prompts"
 
 
@@ -56,6 +60,12 @@ class Settings:
     perimeter_prompt_version: str = "perimeter_v1"
     catalogue_max_input_chars: int = 120_000
     perimeter_max_input_chars: int = 400_000
+    objective_parse_prompt_version: str = "objective_parse_v2"
+    objectives_split_prompt_version: str = "objectives_split_v1"
+    objectives_max_input_chars: int = 60_000
+    keyword_languages: tuple[str, ...] = ("en", "nl", "fr")
+    default_data_years: tuple[int, ...] = (2024, 2025)
+    jev_question_max_chars: int = 300
     model_max_retries: int = 3
     model_max_tokens: int = 8192
     model_timeout_seconds: int = 120
@@ -136,6 +146,48 @@ def _probability(env: Mapping[str, str], field: str, default: float) -> float:
     if not 0.0 <= value <= 1.0:
         raise SettingsError(f"{variable} must be between 0 and 1, got {value}")
     return value
+
+
+def _items(raw: str) -> list[str]:
+    """The comma-separated items of an override, without surrounding spaces."""
+    return [item.strip() for item in raw.split(",")]
+
+
+def _distinct_items(raw: str, pattern: re.Pattern[str]) -> list[str] | None:
+    """The items of a list override, or None when one does not match or is repeated."""
+    items = _items(raw)
+    if len(set(items)) != len(items) or not all(pattern.fullmatch(item) for item in items):
+        return None
+    return items
+
+
+def _languages(env: Mapping[str, str], field: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    items = _distinct_items(raw, _LANGUAGE)
+    if items is None:
+        raise SettingsError(
+            f"{variable} must be distinct two-letter lower-case language codes "
+            f"separated by commas, got {raw!r}"
+        )
+    return tuple(items)
+
+
+def _years(env: Mapping[str, str], field: str, default: tuple[int, ...]) -> tuple[int, ...]:
+    found = _override(env, field)
+    if found is None:
+        return default
+    variable, raw = found
+    items = _distinct_items(raw, _YEAR)
+    years = sorted(int(item) for item in items or ())
+    if not years or years[0] < FIRST_YEAR or years[-1] > LAST_YEAR:
+        raise SettingsError(
+            f"{variable} must be distinct years from {FIRST_YEAR} to {LAST_YEAR} "
+            f"separated by commas, got {raw!r}"
+        )
+    return tuple(years)
 
 
 def _read_dotenv(cwd: Path) -> str:
@@ -236,6 +288,28 @@ def load_settings(process_env: Mapping[str, str], cwd: Path) -> Settings:
             minimum=1000,
             maximum=2_000_000,
         ),
+        objective_parse_prompt_version=_prompt_version(
+            env, "objective_parse_prompt_version", defaults.objective_parse_prompt_version
+        ),
+        objectives_split_prompt_version=_prompt_version(
+            env, "objectives_split_prompt_version", defaults.objectives_split_prompt_version
+        ),
+        objectives_max_input_chars=_count(
+            env,
+            "objectives_max_input_chars",
+            defaults.objectives_max_input_chars,
+            minimum=1000,
+            maximum=2_000_000,
+        ),
+        jev_question_max_chars=_count(
+            env,
+            "jev_question_max_chars",
+            defaults.jev_question_max_chars,
+            minimum=20,
+            maximum=2000,
+        ),
+        keyword_languages=_languages(env, "keyword_languages", defaults.keyword_languages),
+        default_data_years=_years(env, "default_data_years", defaults.default_data_years),
         model_max_retries=_count(env, "model_max_retries", defaults.model_max_retries, minimum=0),
         model_max_tokens=_count(
             env, "model_max_tokens", defaults.model_max_tokens, minimum=256, maximum=64000

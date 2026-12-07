@@ -1,39 +1,12 @@
-import io
 from pathlib import Path
 
 import pytest
-from fakes import ScriptedTransport, Sleeps
+from cli_fakes import FAKE_KEY, HEADER_LINE, run
+from fakes import ScriptedTransport
+from objectives_fakes import WithStubObjectives
 from pdfs import write_pdf
 
-from esgcheck.cli import main
-from esgcheck.model.client import ModelError, Request, Transport
-
-HEADER_LINE = "objective_no,year,status,value,proving_document,confidence,reason\n"
-FAKE_KEY = {"ANTHROPIC_API_KEY": "test-key-123"}
-
-
-class Run:
-    def __init__(self, code: int, err: str) -> None:
-        self.code = code
-        self.err = err
-
-
-def run(
-    cwd: Path,
-    env: dict[str, str] | None = None,
-    transport: Transport | None = None,
-) -> Run:
-    out, err = io.StringIO(), io.StringIO()
-    code = main(
-        ["objectives.md", "room/", "out.csv"],
-        env or {},
-        out,
-        err,
-        cwd,
-        transport=transport,
-        sleep=Sleeps(),
-    )
-    return Run(code, err.getvalue())
+from esgcheck.model.client import ModelError, Request
 
 
 def page_requests(transport: ScriptedTransport) -> list[Request]:
@@ -84,7 +57,7 @@ def test_a_scanned_page_without_a_key_is_a_warning(work: Path) -> None:
 
 def test_a_scanned_page_with_a_key_is_transcribed_and_counted(work: Path) -> None:
     write_pdf(work / "room" / "scan.pdf", ["[image]"])
-    transport = ScriptedTransport(["Certificate total 1 500 MWh"])
+    transport = WithStubObjectives(["Certificate total 1 500 MWh"])
 
     result = run(work, FAKE_KEY, transport)
 
@@ -100,8 +73,8 @@ def test_the_cache_lives_under_the_working_folder_and_a_second_run_makes_no_call
     work: Path,
 ) -> None:
     write_pdf(work / "room" / "scan.pdf", ["[image]"])
-    run(work, FAKE_KEY, ScriptedTransport(["one"]))
-    second = ScriptedTransport(["two"])
+    run(work, FAKE_KEY, WithStubObjectives(["one"]))
+    second = WithStubObjectives(["two"])
 
     result = run(work, FAKE_KEY, second)
 
@@ -114,7 +87,7 @@ def test_the_cache_folder_setting_is_relative_to_the_working_folder(work: Path) 
     write_pdf(work / "room" / "scan.pdf", ["[image]"])
     env = {**FAKE_KEY, "ESGCHECK_CACHE_DIR": "elsewhere"}
 
-    run(work, env, ScriptedTransport(["one"]))
+    run(work, env, WithStubObjectives(["one"]))
 
     assert (work / "elsewhere" / "model").is_dir()
 

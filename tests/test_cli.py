@@ -5,8 +5,11 @@ import stat
 from pathlib import Path
 
 import pytest
+from fakes import ScriptedTransport
+from objectives_fakes import NO_OBJECTIVES
 
 from esgcheck.cli import main
+from esgcheck.model.client import Transport
 
 HEADER_LINE = "objective_no,year,status,value,proving_document,confidence,reason\n"
 
@@ -20,9 +23,14 @@ class Run:
         self.err = err
 
 
-def run(args: list[str], cwd: Path, env: dict[str, str] | None = None) -> Run:
+def run(
+    args: list[str],
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    transport: Transport | None = None,
+) -> Run:
     out, err = io.StringIO(), io.StringIO()
-    code = main(args, env or {}, out, err, cwd)
+    code = main(args, env or {}, out, err, cwd, transport=transport)
     return Run(code, out.getvalue(), err.getvalue())
 
 
@@ -217,7 +225,9 @@ def test_missing_keys_are_reported_and_do_not_stop_the_run(inputs: Path) -> None
 def test_available_keys_are_reported_without_their_values(inputs: Path) -> None:
     env = {"ANTHROPIC_API_KEY": "secret-value-1", "TYPESAFE_API_KEY": "secret-value-2"}
 
-    result = run(["objectives.md", "room/", "out.csv"], inputs, env)
+    transport = ScriptedTransport([NO_OBJECTIVES])
+
+    result = run(["objectives.md", "room/", "out.csv"], inputs, env, transport)
 
     assert result.code == 0
     assert "Anthropic key: available" in result.err
@@ -294,9 +304,15 @@ def test_output_file_gets_the_normal_permissions_for_the_umask(inputs: Path) -> 
         ("ESGCHECK_PERIMETER_PROMPT_VERSION", "../secret"),
         ("ESGCHECK_CATALOGUE_MAX_INPUT_CHARS", "10"),
         ("ESGCHECK_PERIMETER_MAX_INPUT_CHARS", "lots"),
+        ("ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION", "objective_parse_v99"),
+        ("ESGCHECK_KEYWORD_LANGUAGES", "en,dutch"),
+        ("ESGCHECK_KEYWORD_LANGUAGES", "en,nl,en"),
+        ("ESGCHECK_DEFAULT_DATA_YEARS", "2024,25"),
+        ("ESGCHECK_JEV_QUESTION_MAX_CHARS", "5"),
+        ("ESGCHECK_OBJECTIVES_MAX_INPUT_CHARS", "many"),
     ],
 )
-def test_invalid_extraction_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:
+def test_invalid_stage_setting_stops_the_run(inputs: Path, variable: str, value: str) -> None:
     result = run(["objectives.md", "room/", "out.csv"], inputs, {variable: value})
 
     assert result.code == 1

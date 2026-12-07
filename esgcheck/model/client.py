@@ -43,6 +43,7 @@ class Request:
     input_text: str = ""
     schema: Mapping[str, object] | None = None
     follow_up: tuple[str, str] | None = None  # (the earlier answer, the problems found in it)
+    structured: bool = True  # False: the schema goes with the prompt, not as structured output
 
 
 class Transport(Protocol):
@@ -151,9 +152,19 @@ class ModelClient:
             return list(pool.map(function, items))
 
     def ask_json(
-        self, prompt: Prompt, text: str, schema: Mapping[str, object], check: JsonCheck
+        self,
+        prompt: Prompt,
+        text: str,
+        schema: Mapping[str, object],
+        check: JsonCheck,
+        *,
+        structured: bool = True,
     ) -> JsonResult:
-        """A JSON answer of the main model that passed `check`; never raises."""
+        """A JSON answer of the main model that passed `check`; never raises.
+
+        `structured=False` is for a schema the API refuses as structured output: it is sent as
+        text, and only `check` holds the answer to it.
+        """
         transport = self._transport
         if transport is None:
             return Unavailable(NO_KEY)
@@ -173,7 +184,15 @@ class ModelClient:
             if not problems:
                 self._count_cached()
                 return JsonAnswer(value, from_cache=True)
-        request = Request(model, prompt, None, self._settings.model_max_tokens, text, schema)
+        request = Request(
+            model,
+            prompt,
+            None,
+            self._settings.model_max_tokens,
+            text,
+            schema,
+            structured=structured,
+        )
         for _attempt in range(2):
             result = self._ask(transport, request)
             if isinstance(result, Unavailable):

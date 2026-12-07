@@ -4,6 +4,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from esgcheck.log import FieldFormatter
 from esgcheck.model.cache import DiskCache
 from esgcheck.model.client import ModelClient, Request, Transport
 from esgcheck.settings import Settings
@@ -38,7 +39,7 @@ class LogCapture(logging.Handler):
         self.lines: list[str] = []
 
     def emit(self, record: logging.LogRecord) -> None:
-        self.lines.append(f"{record.levelname.lower()}: {record.getMessage()}")
+        self.lines.append(self.format(record))  # as printed, with the fields of the record
 
 
 def capture_logger(name: str) -> tuple[logging.Logger, LogCapture]:
@@ -48,6 +49,7 @@ def capture_logger(name: str) -> tuple[logging.Logger, LogCapture]:
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
     handler = LogCapture()
+    handler.setFormatter(FieldFormatter())
     logger.addHandler(handler)
     return logger, handler
 

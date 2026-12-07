@@ -38,7 +38,7 @@ Spec-driven (SDD) with OpenSpec, test-driven (TDD) with the `tdd` skill.
 1. **One OpenSpec change per stage** of `plan.md`. Start with `openspec-propose`; read and agree the proposal before any code. If a decision changes, update the change with `openspec-update-change` instead of only editing code. Close with `openspec-archive-change` once the stage's tests pass and its "done when" criterion is met.
 2. **Red, then green.** Write one failing test, then the minimum code to pass it, one slice at a time. Use `openspec-apply-change` to work through the tasks.
 3. **Agree the test seams before the first test.** Proposed seams: text extraction, quote verification, calculations and thresholds, final status rules and `confidence`, CSV writing and error handling per objective, parsing of `objectives.md`.
-4. **Model calls are replaced by recorded responses in tests.** Tests never call Anthropic or TypeSafe. Live calls are exercised only by the evaluation script.
+4. **Model calls are replaced by recorded responses in tests.** Tests never call Anthropic or TypeSafe. Any other live call follows "Live model calls and spending" below.
 5. **Expected values come from an independent source** (a worked example, a hand calculation, the spec), never from recomputing with the code under test.
 6. Use `python-testing-patterns` for pytest technique, `prompt-engineering-patterns` for writing prompts, and `llm-evaluation` for the evaluation script.
 7. **Do not cut planned scope.** The order P0 / P1 / P2 in `plan.md` is only the build order. Any change of scope is the owner's decision.
@@ -69,6 +69,21 @@ The unit of work is one task group in the change's `tasks.md` (for example "1. P
 Agent reports go to `.agent-reports/` (ignored by git: they may quote local data).
 
 Run the `code-reviewer` and `manual-tester` agents outside plan mode: a subagent inherits the session's plan mode, and in it the tester cannot run commands or write its report.
+
+# Live model calls and spending
+
+Live calls cost the owner money. These rules cover every session, agent and script.
+
+1. **Tests make no live call.** They use recorded responses.
+2. **Checking that the mechanics work:** at most 3 live requests per task group, the manual tester's included, over a small invented example. Anything beyond that needs the owner's agreement.
+3. **Real data:** one full run, at the end of a stage. A prompt change invalidates the cache of every request that uses the prompt, so first try a fix on the affected items only, then do the full run.
+4. **Ask before a noticeable spend.** Before a step of more than 5 live requests, and before any run on the real files, say how many requests it will send and roughly what they cost, and wait for the owner's yes.
+5. **Never pay twice for the same answer.** Reuse one cache folder; do not start a live run with a new, empty one.
+6. **Keep what you paid for.** Save every live answer, rejected ones too, with the reason, under `.agent-reports/`, so that finding a cause needs no new request.
+7. **A failed request is investigated with one request,** not by repeating the whole batch.
+8. **Report the spend:** every report says how many live requests it sent.
+
+The owner can also set a spending limit in the Anthropic console. A request limit inside the program does not exist yet; it needs its own OpenSpec change.
 
 # Data hygiene
 
