@@ -22,9 +22,11 @@ class DiskCache:
         prompt_text: str,
         data: bytes,
         schema: bytes | None = None,
+        shared: bytes = b"",
     ) -> str:
         """SHA-256 over the model ID, the prompt version, the prompt text and the input bytes
-        (and the answer schema of a text request), each preceded by its length.
+        (and the answer schema and shared part of a request that has them), each preceded by
+        its length.
 
         The prompt text is part of the key so that an edited prompt that kept its version
         still misses the cache. File names and modification times are never part of it.
@@ -33,6 +35,8 @@ class DiskCache:
         parts = [model.encode(), prompt_version.encode(), prompt_text.encode(), data]
         if schema is not None:  # an image request has no schema, so its keys stay as they were
             parts.append(schema)
+        if shared:  # likewise, a request without a shared part keeps its key
+            parts += [b"shared", shared]
         for part in parts:
             digest.update(len(part).to_bytes(8, "big"))  # length first: parts cannot shift
             digest.update(part)

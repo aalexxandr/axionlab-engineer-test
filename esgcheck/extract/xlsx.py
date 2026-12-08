@@ -12,6 +12,7 @@ from openpyxl.utils.cell import coordinate_to_tuple
 from openpyxl.worksheet.worksheet import Worksheet
 
 from esgcheck.documents import (
+    BUSINESS_ID,
     FORMULA_RECOMPUTED,
     FORMULA_UNRESOLVED,
     HIDDEN_SHEET,
@@ -24,11 +25,8 @@ from esgcheck.settings import Settings
 # An encrypted workbook is an OLE2 compound file, not a ZIP archive like a normal .xlsx.
 _OLE2_SIGNATURE = bytes.fromhex("d0cf11e0a1b11ae1")
 
-# Each part of a business number is at most three characters; this keeps dates such as
-# `12.03.2024` from being taken for one.
-_IDENTIFIER = r"(?:[A-Za-z]{1,3}|\d{1,3})(?:\.\d{1,3})+"
-_WHOLE_CELL = re.compile(_IDENTIFIER, re.ASCII)
-_LEADING = re.compile(rf"({_IDENTIFIER})[\s\u00a0\u202f]", re.ASCII)
+_WHOLE_CELL = re.compile(BUSINESS_ID, re.ASCII)
+_LEADING = re.compile(rf"({BUSINESS_ID})[\s\u00a0\u202f]", re.ASCII)
 
 # A chain of formulas that refer to later formulas is followed this deep at most; deeper
 # chains are left unresolved instead of exhausting the Python stack.

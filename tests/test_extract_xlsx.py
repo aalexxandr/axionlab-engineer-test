@@ -121,11 +121,11 @@ def test_decimals_use_a_dot_and_no_grouping(tmp_path: Path) -> None:
 
 
 def test_large_whole_float_keeps_all_digits(tmp_path: Path) -> None:
-    text = one_row_text(tmp_path, A1=8359426.0, B1=12345678901234.0, C1=1e16, D1=-2.5e20)
+    text = one_row_text(tmp_path, A1=2468135.0, B1=12345678901234.0, C1=1e16, D1=-2.5e20)
 
     assert (
         text
-        == "A1: 8359426 | B1: 12345678901234 | C1: 10000000000000000 | D1: -250000000000000000000"
+        == "A1: 2468135 | B1: 12345678901234 | C1: 10000000000000000 | D1: -250000000000000000000"
     )
 
 

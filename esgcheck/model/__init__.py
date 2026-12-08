@@ -5,6 +5,7 @@ import time
 from collections.abc import Callable
 
 from esgcheck.model.anthropic_transport import AnthropicTransport
+from esgcheck.model.budget import Budget
 from esgcheck.model.cache import DiskCache
 from esgcheck.model.client import ModelClient, Transport
 from esgcheck.settings import Settings
@@ -16,6 +17,7 @@ def build_client(
     *,
     transport: Transport | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    budget: Budget | None = None,
 ) -> ModelClient:
     """A client over the live SDK, or over `transport` when one is given (tests).
 
@@ -29,4 +31,4 @@ def build_client(
             settings.anthropic_api_key, settings.model_timeout_seconds
         )
     cache = DiskCache(settings.cache_dir / "model", logger)
-    return ModelClient(settings, transport, cache, logger, sleep)
+    return ModelClient(settings, transport, cache, logger, sleep, budget)

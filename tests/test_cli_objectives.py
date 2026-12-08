@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -68,7 +69,16 @@ class Everything:
         self.objectives = sample_transport()
 
     def send(self, request: Request) -> str:
-        parse = request.prompt.version.startswith("objective_parse")
+        version = request.prompt.version
+        if version.startswith("evidence_candidates"):
+            return json.dumps({"suggestions": []})
+        if version.startswith("absence_scan"):
+            return json.dumps({"answers": []})
+        if version.startswith("evidence_extract"):
+            names = re.findall(r"^(C\d+):", request.input_text, re.MULTILINE)
+            rejected = [{"candidate": name, "reason": "no"} for name in names]
+            return json.dumps({"facts": [], "contradictions": [], "rejected": rejected})
+        parse = version.startswith("objective_parse")
         return (self.objectives if parse else self.room).send(request)
 
 

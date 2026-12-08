@@ -13,9 +13,16 @@ from pathlib import Path
 from typing import NoReturn, TextIO
 
 from esgcheck.catalogue.dataroom import catalogue_dataroom
+from esgcheck.evidence.absence import unread_sources
+from esgcheck.evidence.report import Calls, report_evidence
+from esgcheck.evidence.run import search_evidence
 from esgcheck.extract import extract_dataroom
+from esgcheck.jev import build_jev
+from esgcheck.jev.client import LABEL as JEV_LABEL
+from esgcheck.jev.client import JevClient, JevTransport
 from esgcheck.log import FieldFormatter, Stopwatch
 from esgcheck.model import build_client
+from esgcheck.model.budget import Budget
 from esgcheck.model.client import ModelClient, Transport
 from esgcheck.objectives.parse import read_objectives
 from esgcheck.perimeter.build import build_perimeter
@@ -118,7 +125,37 @@ def _report_keys(logger: logging.Logger, settings: Settings) -> None:
 def _report_spend(logger: logging.Logger, model: ModelClient) -> None:
     logger.info("spend: %s, refused %d", model.spend, model.refused)
     for version, spend in sorted(model.spend_by_prompt().items()):
-        logger.info("spend: prompt %s: %s", version, spend)
+        named = version if version == JEV_LABEL else f"prompt {version}"
+        logger.info("spend: %s: %s", named, spend)
+
+
+def _check_dataroom(
+    objectives_text: str,
+    dataroom: Path,
+    settings: Settings,
+    model: ModelClient,
+    jev: JevClient,
+    logger: logging.Logger,
+) -> None:
+    """Every stage over the data room and the objectives, up to the evidence."""
+    extraction = extract_dataroom(dataroom, settings, logger, model)
+    cards = catalogue_dataroom(extraction.report, settings, model, logger)
+    perimeter = build_perimeter(cards, extraction.documents, settings, model, logger)
+    objectives = read_objectives(objectives_text, settings, model, logger)
+    calls, cached = model.calls, model.cached
+    evidence = search_evidence(
+        objectives,
+        extraction.documents,
+        cards,
+        perimeter,
+        unread_sources(extraction.report),
+        settings,
+        model,
+        jev,
+        logger,
+    )
+    spent = Calls(model.calls - calls, model.cached - cached, jev.calls, jev.cached)
+    report_evidence(evidence, objectives, spent, logger)
 
 
 def _render_csv() -> str:
@@ -135,8 +172,9 @@ def main(
     cwd: Path,
     transport: Transport | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    jev_transport: JevTransport | None = None,
 ) -> int:
-    """Run the command. `transport` and `sleep` let tests replace the model and its waits."""
+    """Run the command. The transports and `sleep` let tests replace the models and waits."""
     parser = _build_parser()
     if any(argument in ("-h", "--help") for argument in argv):
         stdout.write(parser.format_help())
@@ -162,12 +200,11 @@ def main(
         logger.warning("data room has no files: %s", args.dataroom)
     # A relative cache folder is relative to the working folder, not to the process.
     settings = dataclasses.replace(settings, cache_dir=cwd / settings.cache_dir)
-    model = build_client(settings, logger, transport=transport, sleep=sleep)
+    budget = Budget(settings, logger)  # one limit for all requests of the run
+    model = build_client(settings, logger, transport=transport, sleep=sleep, budget=budget)
+    jev = build_jev(settings, logger, transport=jev_transport, sleep=sleep, budget=budget)
     try:
-        extraction = extract_dataroom(cwd / args.dataroom, settings, logger, model)
-        cards = catalogue_dataroom(extraction.report, settings, model, logger)
-        build_perimeter(cards, extraction.documents, settings, model, logger)
-        read_objectives(objectives_text, settings, model, logger)  # used from stage 4 on
+        _check_dataroom(objectives_text, cwd / args.dataroom, settings, model, jev, logger)
     finally:  # what was spent is said also when the run is interrupted
         _report_spend(logger, model)
     try:

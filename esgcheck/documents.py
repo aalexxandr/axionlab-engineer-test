@@ -1,10 +1,15 @@
 """The data model of extraction: addressed text units, documents and the extraction report."""
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 Kind = Literal["pdf", "xlsx", "csv"]
 Source = Literal["text_layer", "ocr", "cell", "csv_row"]
+
+# The shape of a business number such as `4.1.2` or `T.3`. Each part is at most three characters;
+# this keeps dates such as `12.03.2024` from being taken for one.
+BUSINESS_ID = r"(?:[A-Za-z]{1,3}|\d{1,3})(?:\.\d{1,3})+"
 
 BLANK = "blank"
 NOT_RECOGNIZED = "not_recognized"
@@ -43,6 +48,38 @@ class Document:
     sha256: str
     kind: Kind
     units: tuple[Unit, ...]
+
+
+def addressed_units(document: Document) -> list[str]:
+    """Each page or row that has text, after its address: how a model is shown a document."""
+    return [f"[{unit.address}] {unit.text}" for unit in document.units if unit.text.strip()]
+
+
+def pack[Item](
+    items: Sequence[Item], size: Callable[[Item], int], limit: int, separator: int = 0
+) -> list[list[Item]]:
+    """The items grouped in order, each group within `limit` with its separators.
+
+    An item larger than the limit is a group of its own.
+    """
+    groups: list[list[Item]] = []
+    length = 0
+    for item in items:
+        if groups and length + separator + size(item) <= limit:
+            groups[-1].append(item)
+            length += separator + size(item)
+        else:
+            groups.append([item])
+            length = size(item)
+    return groups
+
+
+def text_parts(document: Document, limit: int) -> list[str]:
+    """The text of the document, split between pages or rows into parts within `limit`.
+
+    A page or row longer than the limit is a part of its own: it is never cut.
+    """
+    return ["\n".join(lines) for lines in pack(addressed_units(document), len, limit, 1)]
 
 
 @dataclass(frozen=True)

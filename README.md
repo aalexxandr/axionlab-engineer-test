@@ -2,7 +2,7 @@
 
 `esgcheck` checks a company's data room against a list of sustainability objectives. For every objective and year it writes one CSV row with a status (`met`, `not met` or `needs review`), the proving documents, a confidence and a short reason.
 
-> **Status:** the command validates its inputs, reads the whole data room into addressed text (PDF, Excel and CSV, scanned pages through the model), builds a catalogue of the documents and the company perimeter, and turns the objectives file into checkable conditions. The CSV still holds only the header: evidence search and the status rules are added stage by stage.
+> **Status:** the command validates its inputs, reads the whole data room into addressed text (PDF, Excel and CSV, scanned pages through the model), builds a catalogue of the documents and the company perimeter, turns the objectives file into checkable conditions and searches the data room for the evidence each condition needs. The CSV still holds only the header: the status rules are added stage by stage.
 
 ## Install
 
@@ -37,7 +37,7 @@ cp .env.example .env
 | `ANTHROPIC_API_KEY` | Claude: reading scans (Haiku 5.5 by default, `ESGCHECK_OCR_MODEL_ID`), cataloguing documents, parsing the objectives, extracting evidence (Sonnet 5.5) |
 | `TYPESAFE_API_KEY` | Jev (TypeSafe): an independent second model that answers yes/no questions over the original text |
 
-Values in the process environment win over `.env`. A missing key never stops the program: it is reported as `not available`. Without the Jev key, the program warns and later stages will cap the confidence of `met` rows.
+Values in the process environment win over `.env`. A missing key never stops the program: it is reported as `not available`. Without the Jev key, the program warns, Claude looks through the documents in its place when evidence seems to be missing, and later stages will cap the confidence of `met` rows.
 
 Models, the pinned Jev version (`jev-1.14.0`), thresholds and caps are settings with defaults. Any of them can be overridden with `ESGCHECK_<NAME>`, as listed in `.env.example`. Moving Jev aliases such as `jev-latest` are rejected, so that two runs use the same model.
 
@@ -99,6 +99,28 @@ Cost: one Sonnet call per objective, plus one when the model has to split the fi
 
 The prompts are chosen by `ESGCHECK_OBJECTIVE_PARSE_PROMPT_VERSION` and `ESGCHECK_OBJECTIVES_SPLIT_PROMPT_VERSION`; `ESGCHECK_JEV_QUESTION_MAX_CHARS` limits the length of a question.
 
+## The evidence
+
+For each parsed objective the run looks for the facts that bear on its conditions in each data year:
+
+- **Candidates** are found three ways: by the keywords of the conditions in the text, by the reference codes of spreadsheet rows, and by asking Claude which documents of the catalogue may matter. A candidate cannot be passed over in silence: each one gives a fact or is rejected with a reason, and what an answer skips is asked once more.
+- **Extraction** is one request per objective over the whole data room (kept in the provider's prompt cache, so that only the first request pays for it in full). A data room over `ESGCHECK_EVIDENCE_MAX_DATAROOM_CHARS` is cut down to each objective's candidate documents, with a warning.
+- **Code checks every fact**: the quote must be in the page or row it names, a number must be in the quote, a date must be written there. What fails is discarded and kept apart with the reason.
+- **Absence is checked** before anything is called missing: Jev is asked about every readable document, and a document it flags (`ESGCHECK_JEV_ABSENCE_THRESHOLD`) is read again by Claude. Without Jev, Claude scans the documents in batches. A gap is `absent` only when everything was checked, otherwise `unconfirmed`. Files and scanned pages nobody could read are listed.
+
+The run logs one `evidence:` line with the totals (`jev cached` counts cached answers, one per question, while `jev calls` counts requests) and then, for each objective and year, the documents and places of the facts and the evidence elements still without proof:
+
+```
+info: evidence: objectives searched 2, unavailable 0 | facts 1, discarded 0 | absence: found 0, absent 7, unconfirmed 0 | unread 0 | calls 4, cached 0 | jev calls 1, jev cached 0
+info: documents: water.csv (row 2) | without proof: e1.1 mains meter: absent objective=7 year=2022
+```
+
+Cost: for each objective one request for the catalogue suggestions, one extraction (a second when candidates were skipped) and, when documents were flagged, a re-read (several when they exceed `ESGCHECK_REREAD_MAX_INPUT_CHARS`); and, when something is missing, at least one Jev request per readable document (none for answers already cached), more for long documents and many questions (`ESGCHECK_JEV_MAX_STATE_CHARS`, `ESGCHECK_JEV_MAX_REQUEST_CHARS`). Without Jev, Claude's scan sends one request per batch of `ESGCHECK_ABSENCE_BATCH_CHARS`.
+
+Limits that change what is looked at: `ESGCHECK_CANDIDATE_CAP` bounds the keyword candidates of a condition; a flagged document larger than `ESGCHECK_REREAD_MAX_INPUT_CHARS` is not read again, which leaves its gaps `unconfirmed`.
+
+Evidence answers may be long (`ESGCHECK_EVIDENCE_MAX_TOKENS`, `ESGCHECK_EVIDENCE_TIMEOUT_SECONDS`, `ESGCHECK_EVIDENCE_EFFORT`). Jev answers are cached in `.cache/jev/`. The prompts are chosen by `ESGCHECK_EVIDENCE_CANDIDATES_PROMPT_VERSION`, `ESGCHECK_EVIDENCE_EXTRACT_PROMPT_VERSION` and `ESGCHECK_ABSENCE_SCAN_PROMPT_VERSION`.
+
 ## What a run costs
 
 Every model answer is logged with its tokens and estimated price, and a run ends with its totals, also when it is interrupted:
@@ -112,12 +134,12 @@ Two limits stop a run from spending more than expected:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `ESGCHECK_MAX_MODEL_REQUESTS` | 500 | requests sent in one run, retries included |
+| `ESGCHECK_MAX_MODEL_REQUESTS` | 500 | requests sent in one run, Jev's and retries included |
 | `ESGCHECK_MAX_RUN_COST_USD` | 5.00 | no further request once the estimated cost has reached it |
 
-A run that reaches a limit sends nothing more, logs one warning, treats as unavailable what it could not send and has no cached answer for, writes the CSV and exits with code 0; `refused` counts what was not sent. Accepted answers stay cached, so a second run with a higher limit does not pay for them again; an answer that was rejected or cut off is requested and paid for again. With either limit at `0` nothing is sent: a free run over the cached answers (the key must still be set).
+A run that reaches a limit sends nothing more, logs one warning, treats as unavailable what it could not send and has no cached answer for, writes the CSV and exits with code 0; `refused` counts what was not sent. Accepted answers stay cached, so a second run with a higher limit does not pay for them again; an answer that was rejected or cut off is requested and paid for again. With either limit at `0` nothing is sent: a free run over the cached answers (the keys must still be set, `TYPESAFE_API_KEY` too for Jev's cached answers to be read).
 
-The price is an estimate from `ESGCHECK_MODEL_INPUT_USD_PER_MTOK`, `ESGCHECK_MODEL_OUTPUT_USD_PER_MTOK`, `ESGCHECK_OCR_INPUT_USD_PER_MTOK` and `ESGCHECK_OCR_OUTPUT_USD_PER_MTOK` (US dollars per million tokens, of the main model and of the scan model); change them when you change a model ID. It is not the bill: a request that fails or times out is counted without tokens, although the provider may charge it, and requests already open when the cost limit is reached are completed, so a run can end above it. The limits are per run; for a limit across runs, set a spend limit in the Anthropic console.
+The price is an estimate from `ESGCHECK_MODEL_INPUT_USD_PER_MTOK`, `ESGCHECK_MODEL_OUTPUT_USD_PER_MTOK`, `ESGCHECK_OCR_INPUT_USD_PER_MTOK`, `ESGCHECK_OCR_OUTPUT_USD_PER_MTOK`, `ESGCHECK_MODEL_CACHE_WRITE_USD_PER_MTOK`, `ESGCHECK_MODEL_CACHE_READ_USD_PER_MTOK` and `ESGCHECK_JEV_INPUT_USD_PER_MTOK` (US dollars per million tokens, of the main model, of the scan model and of Jev); change them when you change a model ID. It is not the bill: a request that fails or times out is counted without tokens, although the provider may charge it, and requests already open when the cost limit is reached are completed, so a run can end above it. The limits are per run; for a limit across runs, set a spend limit in the Anthropic console.
 
 ## Run
 

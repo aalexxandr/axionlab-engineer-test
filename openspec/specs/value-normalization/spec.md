@@ -10,8 +10,8 @@ Gives numbers, percentages and dates found in any text one normal form, so that 
 The system SHALL find numbers in a text and return each with its position and its normal form: an optional minus sign, digits without grouping, and `.` as the decimal separator with no trailing zeros. Spaces (including non-breaking and thin spaces), `.` and `,` SHALL be accepted as group separators when the groups have three digits.
 
 #### Scenario: Space-grouped integer
-- **WHEN** the text `total 8 359 426 kWh` is normalised
-- **THEN** one number with normal form `8359426` is found
+- **WHEN** the text `total 2 468 135 kWh` is normalised
+- **THEN** one number with normal form `2468135` is found
 
 #### Scenario: European decimal
 - **WHEN** the text `1.234,50` is normalised
@@ -89,7 +89,7 @@ The system SHALL find dates and return them as `YYYY-MM-DD`: ISO dates, numeric 
 The system SHALL treat two writings as the same value when they share at least one normal form of the same kind (number, percentage, date).
 
 #### Scenario: Grouped and plain number
-- **WHEN** `8 359 426` is compared with `8359426`
+- **WHEN** `2 468 135` is compared with `2468135`
 - **THEN** they are the same value
 
 #### Scenario: Date written two ways

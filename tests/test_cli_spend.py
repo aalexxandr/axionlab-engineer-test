@@ -73,13 +73,13 @@ class Billed:
 
 
 def test_a_run_ends_with_its_totals(work: Path) -> None:
-    (work / "room" / "a.csv").unlink()  # only the two objectives are sent
+    (work / "room" / "a.csv").unlink()  # for each objective: parse, suggestion and extraction
 
     result = run(work, FAKE_KEY, Billed())
 
     assert (
-        "info: spend: requests 2, input tokens 2000, output tokens 1000, "
-        "cost about $0.0140, refused 0"
+        "info: spend: requests 6, input tokens 6000, output tokens 3000, "
+        "cost about $0.0420, refused 0"
     ) in result.lines("info: spend:")
 
 
@@ -92,12 +92,15 @@ def test_a_run_lists_its_spend_for_each_prompt(work: Path) -> None:
         "output tokens 500, cost about $0.0070"
     ) in per_prompt
     assert [line.split()[3].rstrip(":") for line in per_prompt] == [
+        "absence_scan_v1",
         "catalogue_card_v1",
         "catalogue_company_v1",
+        "evidence_candidates_v1",
+        "evidence_extract_v1",
         "objective_parse_v2",
         "perimeter_v1",
     ]
-    assert "requests 2," in per_prompt[2]
+    assert "requests 2," in per_prompt[5]
 
 
 def test_a_run_without_a_key_spends_nothing(work: Path) -> None:

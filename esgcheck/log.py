@@ -7,11 +7,11 @@ from typing import Any
 
 from esgcheck.documents import refused_by_limit
 
-_FIELDS = ("stage", "objective", "calls")
+_FIELDS = ("stage", "objective", "year", "calls")
 
 
 class FieldFormatter(logging.Formatter):
-    """Renders `<level>: <message> stage=… objective=… calls=…`, leaving out unset fields."""
+    """Renders `<level>: <message> stage=… objective=… year=… calls=…`, leaving out unset fields."""
 
     def format(self, record: logging.LogRecord) -> str:
         line = f"{record.levelname.lower()}: {record.getMessage()}"
@@ -43,10 +43,11 @@ def stage_logger(
     *,
     stage: str | None = None,
     objective: int | str | None = None,
+    year: int | None = None,
     calls: int | None = None,
 ) -> logging.LoggerAdapter[logging.Logger]:
-    """A logger whose records carry the given stage, objective and call count."""
-    fields = {"stage": stage, "objective": objective, "calls": calls}
+    """A logger whose records carry the given stage, objective, year and call count."""
+    fields = {"stage": stage, "objective": objective, "year": year, "calls": calls}
     return _FieldAdapter(logger, fields)
 
 
